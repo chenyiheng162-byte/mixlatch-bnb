@@ -10,11 +10,12 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const DEMO = process.env.DEMO || 'http://127.0.0.1:8765/';
 const out = resolve(process.argv[2] || 'pitch.mp4');
-const tmp = mkdtempSync(join(tmpdir(), 'mixguard-'));
+const tmp = mkdtempSync(join(tmpdir(), 'mixlatch-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const data = JSON.parse(readFileSync('docs/measurements.json'));
 const cli = readFileSync('docs/cli-run.txt', 'utf8').trim();
-const bc = readFileSync('docs/broadcast-run.txt', 'utf8').trim();
+// The relay log keeps its original line prefixes; show what was said, not who said it.
+const bc = readFileSync('docs/broadcast-run.txt', 'utf8').trim().split('\n').filter((l) => !l.startsWith('$')).map((l) => l.replace(/^\[\w+\] /, '')).join('\n');
 const sent = JSON.parse(bc.split('\n').find((l) => l.startsWith('{')));
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const median = (a) => { const s = a.filter((x) => x.ok).map((x) => x.ms).sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
@@ -52,8 +53,8 @@ try {
   };
   const show = async (html) => { await send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) }); await sleep(600); };
 
-  await show(slide('Mixguard', '<p>Fail-closed RPC privacy for BNB Chain agents and dApps over the Nym mixnet.</p><p>BSC &middot; BSC testnet &middot; opBNB</p><p>BNB Privacy Hackathon, Nym track</p>'));
-  await shot('Your RPC provider sees your I P address next to every wallet you look up. Mixguard sends those requests through the Nym mixnet instead, and fails closed.');
+  await show(slide('Mixlatch', '<p>Fail-closed RPC privacy for BNB Chain agents and dApps over the Nym mixnet.</p><p>BSC &middot; BSC testnet &middot; opBNB</p><p>BNB Privacy Hackathon, Nym track</p>'));
+  await shot('Your RPC provider sees your I P address next to every wallet you look up. Mixlatch sends those requests through the Nym mixnet instead, and fails closed.');
   await send('Page.navigate', { url: DEMO }); await sleep(2500);
   await shot('This is the browser demo. It reads a BNB Chain wallet. The page policy leaves the RPC hosts out, so the browser itself cannot call them directly.');
   await js("document.getElementById('leak').click()"); await sleep(1500);
@@ -77,14 +78,14 @@ try {
   console.log('browser check ms', Date.now() - t0);
   await toStatus();
   await shot('We cut the wait here. The answer arrives from the BSC testnet, through a Nym exit.');
-  await show(slide('Command line agent', `<p>Recorded output of <code>mixguard status bsc-testnet</code></p><pre>${esc(cli)}</pre>`));
+  await show(slide('Command line agent', `<p>Recorded output of <code>mixlatch status bsc-testnet</code></p><pre>${esc(cli)}</pre>`));
   await shot('For agents there is a command line tool. After the tunnel is up, a guard refuses new clearnet connections in the process, and every attempt is logged.');
   await show(slide('Relay a signed transaction', `<p>Recorded run on BSC testnet: a 0 tBNB transfer, signed offline</p><pre>${esc(bc)}</pre><p>Mined in block ${sent.block}. Node reply ${(sent.sendMs / 1000).toFixed(1)} s, receipt ${(sent.confirmedMs / 1000).toFixed(1)} s after the send started (tunnel setup not included).</p>`));
   await shot('It also relays signed transactions. This one was signed offline, sent through the mixnet, and mined on the BSC testnet.');
   await show(slide('Measured latency (ms)', `<table><tr><th>Flow</th><th>Direct, median</th><th>Mixnet, first</th><th>Mixnet, repeat median</th></tr>${rows}</table><p>One machine, one tunnel, ${Object.values(data.flows)[0].mix.length} mixnet requests per flow. Slow, and we say so.</p><p>Only the Nym API and the entry gateway are reached outside the mixnet.</p>`));
   await shot('The routing report lists every flow and compares latency. The first request to a host is slow, repeats are much faster. This fits monitoring and broadcasting, not trading.');
   await show(slide('Limits', '<ul><li>Hides the network address only. Wallet addresses and transactions stay visible.</li><li>No contract of its own. Relay run once, on testnet only.</li><li>The Node guard is in-process, not a firewall.</li><li>Unaudited. Built with an AI coding assistant.</li></ul>'));
-  await shot('Limits. Mixguard hides your network address only. It is unaudited hackathon software, built with an A I coding assistant.');
+  await shot('Limits. Mixlatch hides your network address only. It is unaudited hackathon software, built with an A I coding assistant.');
 
   const args = ['-y', '-loglevel', 'error'];
   scenes.forEach((text, i) => {

@@ -56,8 +56,8 @@ test('guard blocks fetch, raw sockets and DNS, then restores them', async () => 
   try {
     await assert.rejects(fetch('https://bsc-dataseed.bnbchain.org'));
     await assert.rejects(fetch('http://93.184.216.34/'));
-    await new Promise((res) => { const s = net.connect(443, '1.1.1.1'); s.on('error', (e) => { assert.equal(e.code, 'EMIXGUARD'); res(); }); });
-    await new Promise((res) => dns.lookup('example.com', (e) => { assert.equal(e.code, 'EMIXGUARD'); res(); }));
+    await new Promise((res) => { const s = net.connect(443, '1.1.1.1'); s.on('error', (e) => { assert.equal(e.code, 'EMIXLATCH'); res(); }); });
+    await new Promise((res) => dns.lookup('example.com', (e) => { assert.equal(e.code, 'EMIXLATCH'); res(); }));
     await assert.rejects(dns.promises.lookup('evilnymtech.net'), /blocked/);
     assert.ok(g.blocked.length >= 5);
   } finally { g.disarm(); }
@@ -70,11 +70,11 @@ test('guard blocks fetch, raw sockets and DNS, then restores them', async () => 
 test('guard covers named imports, child processes, workers and addons, then restores them', async () => {
   const g = armGuard();
   try {
-    await new Promise((res) => lookup('example.com', (e) => { assert.equal(e.code, 'EMIXGUARD'); res(); }));
-    await new Promise((res) => resolve4('example.com', (e) => { assert.equal(e.code, 'EMIXGUARD'); res(); }));
-    await assert.rejects(dns.promises.resolveTxt('example.com'), { code: 'EMIXGUARD' });
+    await new Promise((res) => lookup('example.com', (e) => { assert.equal(e.code, 'EMIXLATCH'); res(); }));
+    await new Promise((res) => resolve4('example.com', (e) => { assert.equal(e.code, 'EMIXLATCH'); res(); }));
+    await assert.rejects(dns.promises.resolveTxt('example.com'), { code: 'EMIXLATCH' });
     for (const start of [() => spawn('true'), () => execSync('true'), () => new Worker('', { eval: true }), () => process.dlopen({ exports: {} }, 'x.node')]) {
-      assert.throws(start, { code: 'EMIXGUARD' });
+      assert.throws(start, { code: 'EMIXLATCH' });
     }
     assert.deepEqual([...new Set(g.blocked.map((b) => b.kind))], ['dns', 'child process', 'worker thread', 'native addon']);
   } finally { g.disarm(); }

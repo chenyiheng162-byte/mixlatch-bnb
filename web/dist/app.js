@@ -3769,18 +3769,26 @@ var MixRouteError = class extends Error {
     this.attempts = attempts;
   }
 };
-var RETRYABLE = /* @__PURE__ */ new Set([
+var ALLOWED_METHODS = /* @__PURE__ */ new Set([
   "eth_blockNumber",
   "eth_chainId",
   "eth_gasPrice",
+  "eth_maxPriorityFeePerGas",
+  "eth_feeHistory",
   "eth_getBalance",
   "eth_getTransactionCount",
   "eth_call",
   "eth_getCode",
+  "eth_getStorageAt",
+  "eth_estimateGas",
+  "eth_getLogs",
+  "eth_getTransactionByHash",
   "eth_getTransactionReceipt",
   "eth_getBlockByNumber",
-  "eth_estimateGas",
-  "eth_sendRawTransaction"
+  "eth_getBlockByHash",
+  "eth_sendRawTransaction",
+  "net_version",
+  "web3_clientVersion"
 ]);
 function createMixRpc({ endpoints, fetch: fetch2, attempts = 4, timeoutMs = 6e4, onAttempt }) {
   if (typeof fetch2 !== "function") throw new TypeError("createMixRpc: pass the mixnet fetch explicitly");
@@ -3791,7 +3799,7 @@ function createMixRpc({ endpoints, fetch: fetch2, attempts = 4, timeoutMs = 6e4,
   let next = 0;
   let id = 0;
   async function request({ method, params = [] }) {
-    if (!RETRYABLE.has(method)) throw new MixRouteError(`method not allowed: ${method}`, []);
+    if (!ALLOWED_METHODS.has(method)) throw Object.assign(new MixRouteError(`method not allowed: ${method}`, []), { code: -32601 });
     const log2 = [];
     for (let i = 0; i < attempts; i++) {
       const url = endpoints[next % endpoints.length];
@@ -3813,10 +3821,18 @@ function createMixRpc({ endpoints, fetch: fetch2, attempts = 4, timeoutMs = 6e4,
         next++;
         continue;
       }
+      if (body.error?.code === -32005 && i < Math.min(attempts, endpoints.length) - 1) {
+        const entry = { url, ok: false, ms: Date.now() - started, error: String(body.error.message) };
+        log2.push(entry);
+        onAttempt?.({ method, ...entry });
+        next++;
+        continue;
+      }
       onAttempt?.({ method, url, ok: true, ms: Date.now() - started });
       if (body.error) {
         const e = new Error(body.error.message ?? "RPC error");
         e.code = body.error.code;
+        e.data = body.error.data;
         throw e;
       }
       return body.result;

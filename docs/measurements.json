@@ -380,22 +380,22 @@
     {
       "label": "global fetch",
       "blocked": true,
-      "error": "mixguard: blocked clearnet tcp to bsc-dataseed.bnbchain.org:443"
+      "error": "mixlatch: blocked clearnet tcp to bsc-dataseed.bnbchain.org:443"
     },
     {
       "label": "raw TCP socket",
       "blocked": true,
-      "error": "mixguard: blocked clearnet tcp to 192.0.2.1:443"
+      "error": "mixlatch: blocked clearnet tcp to 192.0.2.1:443"
     },
     {
       "label": "dns.lookup",
       "blocked": true,
-      "error": "mixguard: blocked clearnet dns to example.com"
+      "error": "mixlatch: blocked clearnet dns to example.com"
     },
     {
       "label": "node:https",
       "blocked": true,
-      "error": "mixguard: blocked clearnet tcp to api.ipify.org:443"
+      "error": "mixlatch: blocked clearnet tcp to api.ipify.org:443"
     }
   ],
   "sockets": {

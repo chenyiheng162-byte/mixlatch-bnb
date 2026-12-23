@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
-const dir = join(homedir(), '.config', 'mixguard-testnet');
+const dir = join(homedir(), '.config', 'mixlatch-testnet');
 const file = join(dir, 'key');
 const arg = process.argv[2];
 if (arg === 'new' && !existsSync(file)) {

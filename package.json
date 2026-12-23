@@ -1,5 +1,5 @@
 {
-  "name": "mixguard-bnb",
+  "name": "mixlatch-bnb",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "node": ">=22"
   },
   "bin": {
-    "mixguard": "bin/mixguard.mjs"
+    "mixlatch": "bin/mixlatch.mjs"
   },
   "scripts": {
     "test": "node --test test/core.test.mjs test/serve-watch.test.mjs test/bypass.test.mjs",

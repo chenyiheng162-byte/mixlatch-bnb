@@ -12,7 +12,7 @@ import { CHAINS, walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs'
 
 const [cmd, chain = 'bsc-testnet', arg] = process.argv.slice(2);
 const usage = () => {
-  console.error('usage: mixguard status|watch <bsc|bsc-testnet|opbnb> <address>\n       mixguard broadcast <chain> <signed raw tx>\n       mixguard serve <chain> [port, default 8545]');
+  console.error('usage: mixlatch status|watch <bsc|bsc-testnet|opbnb> <address>\n       mixlatch broadcast <chain> <signed raw tx>\n       mixlatch serve <chain> [port, default 8545]');
   process.exit(2);
 };
 if (!['status', 'watch', 'broadcast', 'serve'].includes(cmd) || !Object.hasOwn(CHAINS, chain) || (!arg && cmd !== 'serve')) usage();
@@ -20,15 +20,15 @@ if (cmd === 'status' || cmd === 'watch') { try { getAddress(arg); } catch { usag
 const port = Number(arg ?? 8545);
 if (cmd === 'serve' && !(Number.isInteger(port) && port > 0 && port < 65536)) usage();
 
-const say = (s) => console.error(`[mixguard] ${cmd === 'watch' ? `${new Date().toISOString()} ` : ''}${s}`);
+const say = (s) => console.error(`[mixlatch] ${cmd === 'watch' ? `${new Date().toISOString()} ` : ''}${s}`);
 
 // `watch` runs in a child process so that a dead tunnel can be replaced by a new one.
-if (cmd === 'watch' && !process.env.MIXGUARD_WORKER) {
+if (cmd === 'watch' && !process.env.MIXLATCH_WORKER) {
   let child;
   let stopping = false;
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopping = true; if (!child?.kill(signal)) process.exit(0); });
   process.exit(await supervise(async () => {
-    child = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, MIXGUARD_WORKER: '1' } });
+    child = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, MIXLATCH_WORKER: '1' } });
     const [code] = await once(child, 'exit');
     child = undefined;
     if (stopping) return 0;
@@ -87,7 +87,7 @@ try {
     if (cmd === 'status') await poll();
     else {
       const code = await watchLoop({
-        poll, pollMs: Number(process.env.MIXGUARD_POLL_MS ?? 30_000),
+        poll, pollMs: Number(process.env.MIXLATCH_POLL_MS ?? 30_000),
         onError: (e, failures) => say(`poll ${polls}: failed (${failures} in a row): ${e.message}`),
       });
       process.exit(code);

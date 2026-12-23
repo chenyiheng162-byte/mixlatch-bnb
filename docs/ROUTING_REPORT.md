@@ -13,7 +13,7 @@ Run at 2026-12-23T20:36:07.727Z, Node v26.15.1, one machine, one tunnel, no HTTP
 | WebSocket to the entry gateway (`gateway12.lunardao.net:9001` in this run) | clearnet | This is the first hop of the mixnet. The gateway sees your IP, not the destination. |
 | Direct RPC and echo requests made by this report before the tunnel | clearnet | Baselines for the IP and latency comparison only. The agent and demo do not make them. |
 | Nym topology refresh (`validator.nymtech.net:443`) while the tunnel is up | clearnet | The guard lets `*.nymtech.net` through. Not seen in this run's socket table; the watch run below made it about every five minutes. |
-| Programs talking to `mixguard serve` | loopback | Does not leave the machine; what is forwarded goes through the mixnet. |
+| Programs talking to `mixlatch serve` | loopback | Does not leave the machine; what is forwarded goes through the mixnet. |
 | Loading the web demo (static files) | clearnet | The web host sees your IP. |
 
 ### TCP connections actually opened
@@ -88,13 +88,13 @@ This is one tunnel with one exit, and exits vary a lot. A run of the same script
 ## End to end on BNB Chain
 
 - Node: `walletStatus` on BSC testnet through the mixnet returned chain id 97, block 150216994 in 1812 ms.
-- Local RPC: an ordinary viem client made 11 kinds of read through `mixguard serve`, all answered, no clearnet attempt ([serve-run.txt](serve-run.txt)). The first took 9847 ms. `eth_getLogs` took 31804 ms: the official node answered "limit exceeded" and the next endpoint served it.
+- Local RPC: an ordinary viem client made 11 kinds of read through `mixlatch serve`, all answered, no clearnet attempt ([serve-run.txt](serve-run.txt)). The first took 6255 ms. `eth_getLogs` took 11756 ms: the official node answered "limit exceeded" and the next endpoint served it.
 - Command line: see [cli-run.txt](cli-run.txt).
 - Browser: the same check in the web demo returned chain id 97, block 150198505; the RPC call took 11394 ms after tunnel setup, and the page reported success 45 s after the click (the run recorded in the pitch video). Another headless run at phone width the same day took 55 s in all (RPC call 23729 ms, block 150198048). One earlier attempt that day failed while opening the tunnel (`operation timed out`); nothing was sent in clear.
 
 ## Watch run and a cut gateway
 
-`mixguard watch bsc-testnet` ran for 34 minutes on 2026-12-23 with [`scripts/watch-probe.mjs`](../scripts/watch-probe.mjs) preloaded, which logs every TCP connection and, 8 minutes after start, destroys the gateway connections. Raw log: [watch-run.txt](watch-run.txt). The numbers below come from `node scripts/watch-summary.mjs`.
+`mixlatch watch bsc-testnet` ran for 34 minutes on 2026-12-23 with [`scripts/watch-probe.mjs`](../scripts/watch-probe.mjs) preloaded, which logs every TCP connection and, 8 minutes after start, destroys the gateway connections. Raw log: [watch-run.txt](watch-run.txt). The numbers below come from `node scripts/watch-summary.mjs`.
 
 | Item | Value |
 |---|---|

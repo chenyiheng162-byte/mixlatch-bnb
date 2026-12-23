@@ -19,7 +19,7 @@ export function armGuard({ allowSuffixes = ['.nymtech.net'] } = {}) {
   const ok = (host) => allowSuffixes.some((s) => host === s.slice(1) || host.endsWith(s));
   const record = (kind, target) => {
     blocked.push({ kind, target, at: new Date().toISOString() });
-    return Object.assign(new Error(`mixguard: blocked clearnet ${kind} to ${target}`), { code: 'EMIXGUARD' });
+    return Object.assign(new Error(`mixlatch: blocked clearnet ${kind} to ${target}`), { code: 'EMIXLATCH' });
   };
 
   const connect = net.Socket.prototype.connect;

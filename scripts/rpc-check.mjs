@@ -1,5 +1,5 @@
-// An ordinary viem client, with nothing from this repo in it, pointed at `mixguard serve`.
-//   node bin/mixguard.mjs serve bsc-testnet      (in another terminal)
+// An ordinary viem client, with nothing from this repo in it, pointed at `mixlatch serve`.
+//   node bin/mixlatch.mjs serve bsc-testnet      (in another terminal)
 //   node scripts/rpc-check.mjs [url]
 import { createPublicClient, http } from 'viem';
 import { bscTestnet } from 'viem/chains';

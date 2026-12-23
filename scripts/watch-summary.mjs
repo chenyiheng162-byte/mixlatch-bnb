@@ -7,7 +7,7 @@ const ok = log.map((l) => l.match(/ (\S+Z) poll \d+: ok, block \d+ \((\d+) ms/))
 const ms = ok.map((m) => Number(m[2])).sort((a, b) => a - b);
 const half = ms.length >> 1;
 const count = (re) => log.filter((l) => re.test(l)).length;
-const times = log.map((l) => l.match(/^\[(?:mixguard|probe)\] (\S+Z)/)?.[1]).filter(Boolean);
+const times = log.map((l) => l.match(/^\[\w+\] (\S+Z)/)?.[1]).filter(Boolean);
 console.log(JSON.stringify({
   minutes: Math.round((Date.parse(times.at(-1)) - Date.parse(times[0])) / 60_000),
   pollsOk: ms.length,

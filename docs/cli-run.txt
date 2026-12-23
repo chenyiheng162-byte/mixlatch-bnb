@@ -1,7 +1,7 @@
-$ mixguard status bsc-testnet 0x000000000000000000000000000000000000dEaD
-[mixguard] opening mixnet tunnel
-[mixguard] tunnel up, clearnet guard armed
-[mixguard] eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (6855 ms)
-[mixguard] poll 1: ok, block 150217275 (6864 ms; 1/1 polls ok, clearnet attempts blocked: 0)
-{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217275,"native":"56884.234374541712000302","tokens":{}}
-[mixguard] blocked clearnet attempts: 0
+$ mixlatch status bsc-testnet 0x000000000000000000000000000000000000dEaD
+[mixlatch] opening mixnet tunnel
+[mixlatch] tunnel up, clearnet guard armed
+[mixlatch] eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (12818 ms)
+[mixlatch] poll 1: ok, block 150222471 (12829 ms; 1/1 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150222471,"native":"56884.255489079353196554","tokens":{}}
+[mixlatch] blocked clearnet attempts: 0
