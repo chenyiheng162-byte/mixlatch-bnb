@@ -32,7 +32,7 @@ npm run build && npx --yes serve web     # browser demo
 npm run report           # re-measures and writes docs/measurements.json
 ```
 
-In our runs the tunnel opened in about 10 seconds, a first request to a host took 9 to 32 seconds, repeats about 1 to 4 seconds, and with some exit nodes requests timed out. This suits wallet monitoring and broadcasting, not trading.
+In our runs the tunnel opened in about 10 seconds, a first request to a host took 8 to 32 seconds, repeats about 1 to 4 seconds, and with some exit nodes requests timed out. This suits wallet monitoring and broadcasting, not trading.
 
 ## Relay, measured once on testnet
 

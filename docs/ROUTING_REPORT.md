@@ -60,7 +60,7 @@ Tunnel setup: 10948 ms.
 |---|---|---|---|---|---|
 | BSC testnet eth_blockNumber | bsc-testnet-dataseed.bnbchain.org | 184 | 28597 | 2223 | 5/5 |
 | BSC mainnet eth_gasPrice | bsc-dataseed.bnbchain.org | 179 | 25551 | 1342 | 5/5 |
-| opBNB eth_blockNumber | opbnb-mainnet-rpc.bnbchain.org | 185 | 26012 | 1694 | 5/5 |
+| opBNB eth_blockNumber | opbnb-mainnet-rpc.bnbchain.org | 185 | 26012 | 1695 | 5/5 |
 
 The sample is small (5 requests per path, one tunnel). First contact is slow because DNS, TCP and TLS all cross the mixnet; repeats are much faster.
 
