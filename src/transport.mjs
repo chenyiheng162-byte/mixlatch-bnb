@@ -10,12 +10,14 @@ export class MixRouteError extends Error {
   }
 }
 
-// Methods that are safe to repeat. Broadcasting is repeat-safe too: a signed
-// transaction has one hash and a node accepts it once.
-const RETRYABLE = new Set([
-  'eth_blockNumber', 'eth_chainId', 'eth_gasPrice', 'eth_getBalance', 'eth_getTransactionCount',
-  'eth_call', 'eth_getCode', 'eth_getTransactionReceipt', 'eth_getBlockByNumber',
-  'eth_estimateGas', 'eth_sendRawTransaction',
+// Read-only methods, plus relaying a signed transaction (repeat-safe: it has one
+// hash and a node accepts it once). Anything that needs a key is refused, and so
+// are stateful filters, which would break when the endpoint rotates.
+export const ALLOWED_METHODS = new Set([
+  'eth_blockNumber', 'eth_chainId', 'eth_gasPrice', 'eth_maxPriorityFeePerGas', 'eth_feeHistory',
+  'eth_getBalance', 'eth_getTransactionCount', 'eth_call', 'eth_getCode', 'eth_getStorageAt',
+  'eth_estimateGas', 'eth_getLogs', 'eth_getTransactionByHash', 'eth_getTransactionReceipt',
+  'eth_getBlockByNumber', 'eth_getBlockByHash', 'eth_sendRawTransaction', 'net_version', 'web3_clientVersion',
 ]);
 
 export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_000, onAttempt }) {
@@ -28,7 +30,7 @@ export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_00
   let id = 0;
 
   async function request({ method, params = [] }) {
-    if (!RETRYABLE.has(method)) throw new MixRouteError(`method not allowed: ${method}`, []);
+    if (!ALLOWED_METHODS.has(method)) throw Object.assign(new MixRouteError(`method not allowed: ${method}`, []), { code: -32601 });
     const log = [];
     for (let i = 0; i < attempts; i++) {
       const url = endpoints[next % endpoints.length];
@@ -50,10 +52,20 @@ export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_00
         next++; // rotate to another endpoint, still through the same fetch
         continue;
       }
+      // -32005 "limit exceeded" is this node declining to serve (the official BSC
+      // nodes do so for eth_getLogs), so the next one gets the same question.
+      if (body.error?.code === -32005 && i < Math.min(attempts, endpoints.length) - 1) {
+        const entry = { url, ok: false, ms: Date.now() - started, error: String(body.error.message) };
+        log.push(entry);
+        onAttempt?.({ method, ...entry });
+        next++;
+        continue;
+      }
       onAttempt?.({ method, url, ok: true, ms: Date.now() - started });
       if (body.error) {
         const e = new Error(body.error.message ?? 'RPC error');
         e.code = body.error.code;
+        e.data = body.error.data; // revert reason, which viem and cast decode
         throw e; // the node answered; retrying elsewhere would hide the answer
       }
       return body.result;
