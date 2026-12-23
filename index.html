@@ -8,20 +8,55 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://validator.nymtech.net wss:">
 <title>Mixguard: BNB Chain wallet checks over the Nym mixnet</title>
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#111}
-input,select,button{font:inherit;padding:.4rem}
-input{width:100%;box-sizing:border-box}
-pre{background:#f4f4f4;padding:.8rem;overflow:auto;white-space:pre-wrap;word-break:break-all}
+body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:1.25rem 1rem 3rem;color:#16181d;background:#fff}
+h1{margin:0 0 .25rem;font-size:1.7rem}
+h2{font-size:1rem;margin:1.5rem 0 .4rem}
+p{margin:.5rem 0}
+ol{margin:.4rem 0;padding-left:1.3rem}
+.muted{color:#5b6070;font-size:.9rem}
+label{display:block;margin:.75rem 0;font-weight:600}
+input,select{display:block;width:100%;box-sizing:border-box;margin-top:.25rem;font:16px/1.4 system-ui,sans-serif;padding:.55rem;border:1px solid #b9bdc7;border-radius:6px;background:#fff;color:inherit}
+#addr{font-family:ui-monospace,Menlo,monospace}
+.buttons{display:flex;flex-wrap:wrap;gap:.5rem}
+button{flex:1 1 14rem;font:inherit;padding:.65rem;border-radius:6px;border:1px solid #16181d;background:#fff;color:#16181d;cursor:pointer}
+#go{background:#16181d;color:#fff}
+button:disabled{opacity:.45;cursor:wait}
+.box{margin-top:.75rem;padding:.65rem .8rem;border:1px solid #d5d8df;border-left-width:5px;border-radius:6px;overflow-wrap:anywhere}
+.box[data-state=busy]{border-left-color:#b98300;background:#fff9e8}
+.box[data-state=ok]{border-left-color:#157347;background:#eef8f1}
+.box[data-state=fail]{border-left-color:#b02a37;background:#fdf0f1}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem .9rem;margin:.75rem 0}
+dt{color:#5b6070}
+dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;margin-top:1.25rem}
+pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word-break:break-all;font-size:.8rem}
 </style>
 </head>
 <body>
 <h1>Mixguard</h1>
-<p>Check a BNB Chain wallet without showing the RPC provider your IP address. Requests leave through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
-<p>It hides your network address only. The wallet address you query is still visible to the RPC node.</p>
-<p><label>Network <select id="chain"><option value="bsc-testnet">BSC testnet</option><option value="bsc">BSC mainnet</option><option value="opbnb">opBNB</option></select></label></p>
-<p><label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false"></label></p>
-<p><button id="go">Check through mixnet</button> <button id="leak">Try a clearnet bypass</button></p>
-<pre id="log" aria-live="polite">Ready. The first check opens a tunnel and can take a minute.</pre>
+<p>Check a BNB Chain wallet without showing the RPC provider your IP address. The request leaves through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
+<ol class="muted">
+<li>Pick a network and an address, then press Check.</li>
+<li>The first check opens a mixnet tunnel. It often takes half a minute or more, and some exits fail.</li>
+<li>Press the second button to see the browser refuse a direct request.</li>
+</ol>
+
+<label>Network <select id="chain"><option value="bsc-testnet">BSC testnet</option><option value="bsc">BSC mainnet (read only)</option><option value="opbnb">opBNB (read only)</option></select></label>
+<label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
+<div class="buttons"><button id="go" type="button">Check through mixnet</button><button id="leak" type="button">Try a clearnet bypass</button></div>
+
+<div id="status" class="box" role="status" data-state="idle">Ready. No tunnel yet.</div>
+<dl id="result" hidden></dl>
+<div id="bypass" class="box" role="status" hidden></div>
+
+<details open>
+<summary>Request log</summary>
+<pre id="log">No requests yet.</pre>
+</details>
+
+<h2>What this does not hide</h2>
+<p class="muted">Only your network address is hidden. The RPC node still sees the address you ask about. This page was loaded from its web host over the normal internet, and your IP is visible to the Nym API and to your entry gateway. Unaudited hackathon software.</p>
+<p class="muted"><a href="https://github.com/chenyiheng162-byte/mixguard-bnb/blob/main/docs/ROUTING_REPORT.md" rel="noreferrer">Routing report</a></p>
 <script type="module" src="dist/app.js"></script>
 </body>
 </html>
