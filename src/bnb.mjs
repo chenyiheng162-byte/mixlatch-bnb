@@ -42,7 +42,31 @@ export async function walletStatus(rpc, chainName, address) {
 export async function broadcast(rpc, rawTx) {
   if (!/^0x([0-9a-fA-F]{2}){60,}$/.test(rawTx)) throw new Error('not a signed raw transaction');
   const expected = keccak256(rawTx);
-  const hash = await rpc.request({ method: 'eth_sendRawTransaction', params: [rawTx] });
+  let hash;
+  try {
+    hash = await rpc.request({ method: 'eth_sendRawTransaction', params: [rawTx] });
+  } catch (e) {
+    // Over a slow mixnet the node can take the transaction and the reply can still be
+    // lost, so the retry is answered with an error although the send worked.
+    if (/already known|already imported/i.test(e.message)) return expected;
+    if (/nonce too low/i.test(e.message) && await rpc.request({ method: 'eth_getTransactionReceipt', params: [expected] })) return expected;
+    throw e;
+  }
   if (hash.toLowerCase() !== expected) throw new Error(`node returned ${hash}, expected ${expected}`);
   return hash;
+}
+
+// Polls until the transaction is in a block. A failed round trip is not an answer, so keep asking.
+export async function waitForReceipt(rpc, hash, { timeoutMs = 180_000, pollMs = 3000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const r = await rpc.request({ method: 'eth_getTransactionReceipt', params: [hash] });
+      if (r) return { hash, block: Number(r.blockNumber), success: r.status === '0x1', gasUsed: Number(r.gasUsed) };
+    } catch (e) {
+      if (e.name !== 'MixRouteError') throw e;
+    }
+    await new Promise((res) => setTimeout(res, pollMs));
+  }
+  throw new Error(`no receipt for ${hash} after ${Math.round(timeoutMs / 1000)} s; it may still be mined`);
 }

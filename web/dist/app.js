@@ -3261,6 +3261,20 @@ var init_decodeFunctionResult = __esm({
   }
 });
 
+// node_modules/viem/_esm/index.js
+init_exports();
+
+// node_modules/viem/_esm/utils/unit/formatUnits.js
+init_Value();
+function formatUnits(value, decimals) {
+  return format(value, decimals);
+}
+
+// node_modules/viem/_esm/index.js
+init_decodeFunctionResult();
+init_encodeFunctionData();
+init_getAddress();
+
 // node_modules/@nymproject/mix-tunnel/dist/esm/index.js
 function decodeBase64(base64, enableUnicode) {
   var binaryString = atob(base64);
@@ -3821,20 +3835,6 @@ function withTimeout(promise, ms) {
   ]).finally(() => clearTimeout(timer));
 }
 
-// node_modules/viem/_esm/index.js
-init_exports();
-
-// node_modules/viem/_esm/utils/unit/formatUnits.js
-init_Value();
-function formatUnits(value, decimals) {
-  return format(value, decimals);
-}
-
-// node_modules/viem/_esm/index.js
-init_decodeFunctionResult();
-init_encodeFunctionData();
-init_getAddress();
-
 // src/bnb.mjs
 var MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
 var CHAINS = {
@@ -3881,15 +3881,36 @@ async function walletStatus(rpc, chainName, address) {
 
 // web/app.mjs
 var $ = (id) => document.getElementById(id);
+var lines = [];
 var log = (s) => {
-  $("log").textContent += `
-${s}`;
+  lines.push(s);
+  $("log").textContent = lines.join("\n");
+};
+var show = (id, state, text) => {
+  const el = $(id);
+  el.hidden = false;
+  el.dataset.state = state;
+  el.textContent = text;
 };
 var tunnel;
 $("go").onclick = async () => {
-  $("go").disabled = true;
+  const chain = $("chain").value;
+  $("result").hidden = true;
+  let who;
   try {
-    const chain = $("chain").value;
+    who = getAddress($("addr").value.trim());
+  } catch {
+    return show("status", "fail", "That is not a valid address. Nothing was sent.");
+  }
+  $("go").disabled = true;
+  const started = Date.now();
+  const elapsed = () => `${Math.round((Date.now() - started) / 1e3)} s`;
+  let step = "Connecting to the mixnet";
+  const tick = () => show("status", "busy", `${step}\u2026 ${elapsed()} elapsed`);
+  tick();
+  const timer = setInterval(tick, 500);
+  let connected = false;
+  try {
     if (!tunnel) {
       log("opening mixnet tunnel\u2026");
       tunnel = openMixnet().then((t) => {
@@ -3901,15 +3922,25 @@ $("go").onclick = async () => {
       });
     }
     const net = await tunnel;
+    connected = true;
+    step = "Tunnel ready, asking the RPC node through it";
+    tick();
     const rpc = createMixRpc({
       endpoints: CHAINS[chain].endpoints,
       fetch: net.fetch,
       onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? "ok" : a.error} (${a.ms} ms)`)
     });
-    log(JSON.stringify(await walletStatus(rpc, chain, $("addr").value.trim()), null, 2));
+    const s = await walletStatus(rpc, chain, who);
+    log(JSON.stringify(s, null, 2));
+    const rows = [["Network", `${chain} (chain id ${s.chainId})`], ["Block", s.block], [chain === "bsc-testnet" ? "tBNB" : "BNB", s.native], ...Object.entries(s.tokens), ["Address", s.address]];
+    $("result").replaceChildren(...rows.flatMap(([k, v]) => [["dt", k], ["dd", v]].map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: String(text) }))));
+    $("result").hidden = false;
+    show("status", "ok", `Success in ${elapsed()}, through the mixnet.`);
   } catch (e) {
-    log(`failed: ${e.message} (nothing was sent in clear; reload the page to get a new tunnel)`);
+    log(`failed: ${e.message}`);
+    show("status", "fail", `Failed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, "")}. Nothing was sent in clear. ${connected ? "Try again, or reload the page for a new tunnel." : "Reload the page to try a new tunnel."}`);
   } finally {
+    clearInterval(timer);
     $("go").disabled = false;
   }
 };
@@ -3918,8 +3949,10 @@ $("leak").onclick = async () => {
   try {
     await fetch(url, { method: "POST", body: "{}" });
     log(`LEAK: a direct request to ${url} got through`);
+    show("bypass", "fail", `LEAK: a direct request to ${new URL(url).host} got through.`);
   } catch {
     log(`blocked: the browser refused a direct request to ${url} (Content-Security-Policy)`);
+    show("bypass", "ok", `Blocked: the browser refused a direct request to ${new URL(url).host} (Content-Security-Policy).`);
   }
 };
 /*! Bundled license information:

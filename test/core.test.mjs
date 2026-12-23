@@ -4,7 +4,7 @@ import net from 'node:net';
 import dns from 'node:dns';
 import { createMixRpc, MixRouteError } from '../src/transport.mjs';
 import { armGuard } from '../src/guard.mjs';
-import { walletStatus, broadcast } from '../src/bnb.mjs';
+import { walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs';
 import { encodeAbiParameters, parseAbiParameters, keccak256 } from 'viem';
 
 const A = 'https://a.example/rpc', B = 'https://b.example/rpc';
@@ -77,4 +77,23 @@ test('broadcast checks the input and the returned hash', async () => {
   assert.equal(await broadcast({ request: async () => keccak256(raw) }, raw), keccak256(raw));
   await assert.rejects(broadcast({ request: async () => '0x' + '00'.repeat(32) }, raw), /expected/);
   await assert.rejects(broadcast({ request: async () => '' }, '0x12'), /not a signed/);
+});
+
+test('broadcast survives a lost reply: the node already has the transaction', async () => {
+  const raw = '0x' + 'ab'.repeat(100);
+  const failing = (message, receipt) => ({ request: async ({ method }) => {
+    if (method === 'eth_getTransactionReceipt') return receipt;
+    throw new Error(message);
+  } });
+  assert.equal(await broadcast(failing('already known'), raw), keccak256(raw));
+  assert.equal(await broadcast(failing('nonce too low', { status: '0x1' }), raw), keccak256(raw));
+  await assert.rejects(broadcast(failing('nonce too low', null), raw), /nonce too low/);
+  await assert.rejects(broadcast(failing('insufficient funds'), raw), /insufficient/);
+});
+
+test('waitForReceipt keeps polling through pending and failed round trips', async () => {
+  const replies = [null, new MixRouteError('down', []), { blockNumber: '0x10', status: '0x1', gasUsed: '0x5208' }];
+  const rpc = { request: async () => { const r = replies.shift(); if (r instanceof Error) throw r; return r; } };
+  assert.deepEqual(await waitForReceipt(rpc, '0xaa', { pollMs: 1 }), { hash: '0xaa', block: 16, success: true, gasUsed: 21000 });
+  await assert.rejects(waitForReceipt({ request: async () => null }, '0xaa', { pollMs: 1, timeoutMs: 20 }), /no receipt/);
 });

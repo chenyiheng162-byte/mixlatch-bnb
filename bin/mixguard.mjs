@@ -2,7 +2,7 @@
 import { openMixnet } from '../src/mixnet.mjs';
 import { armGuard } from '../src/guard.mjs';
 import { createMixRpc } from '../src/transport.mjs';
-import { CHAINS, walletStatus, broadcast } from '../src/bnb.mjs';
+import { CHAINS, walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs';
 
 const [cmd, chain = 'bsc-testnet', arg] = process.argv.slice(2);
 if (!['status', 'watch', 'broadcast'].includes(cmd) || !CHAINS[chain] || !arg) {
@@ -21,8 +21,15 @@ const rpc = createMixRpc({
 });
 
 try {
-  if (cmd === 'broadcast') console.log(await broadcast(rpc, arg));
-  else {
+  if (cmd === 'broadcast') {
+    const started = Date.now();
+    const hash = await broadcast(rpc, arg);
+    const sendMs = Date.now() - started;
+    say(`accepted ${hash} after ${sendMs} ms, waiting for a block`);
+    const receipt = await waitForReceipt(rpc, hash);
+    console.log(JSON.stringify({ chain, ...receipt, sendMs, confirmedMs: Date.now() - started }));
+    if (!receipt.success) throw new Error('transaction reverted');
+  } else {
     let last;
     do {
       const s = await walletStatus(rpc, chain, arg);

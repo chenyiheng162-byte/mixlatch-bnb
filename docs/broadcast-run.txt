@@ -1,0 +1,10 @@
+$ RAW=$(node scripts/testnet-tx.mjs 0)
+$ mixguard broadcast bsc-testnet "$RAW"
+[mixguard] opening mixnet tunnel
+[mixguard] tunnel up, clearnet guard armed
+[mixguard] eth_sendRawTransaction via mixnet bsc-testnet-dataseed.bnbchain.org: ok (9264 ms)
+[mixguard] accepted 0x7655da0fea3081d4deb0769a78097b72dcb74440730bd2edac1c0f6584affe0c after 9264 ms, waiting for a block
+[mixguard] eth_getTransactionReceipt via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1127 ms)
+[mixguard] eth_getTransactionReceipt via mixnet bsc-testnet-dataseed.bnbchain.org: ok (892 ms)
+{"chain":"bsc-testnet","hash":"0x7655da0fea3081d4deb0769a78097b72dcb74440730bd2edac1c0f6584affe0c","block":150197474,"success":true,"gasUsed":21000,"sendMs":9264,"confirmedMs":14487}
+[mixguard] blocked clearnet attempts: 0
