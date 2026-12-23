@@ -7,6 +7,11 @@ import { armGuard } from '../src/guard.mjs';
 import { walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs';
 import { encodeAbiParameters, parseAbiParameters, keccak256 } from 'viem';
 
+// named imports are live bindings: they must see the guard too
+import { lookup, resolve4 } from 'node:dns';
+import { spawn, execSync } from 'node:child_process';
+import { Worker } from 'node:worker_threads';
+
 const A = 'https://a.example/rpc', B = 'https://b.example/rpc';
 const reply = (result) => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result }) });
 
@@ -60,6 +65,21 @@ test('guard blocks fetch, raw sockets and DNS, then restores them', async () => 
   await new Promise((r) => server.once('listening', r));
   await new Promise((res, rej) => net.connect(server.address().port, '127.0.0.1').on('error', rej).on('close', res).resume());
   server.close();
+});
+
+test('guard covers named imports, child processes, workers and addons, then restores them', async () => {
+  const g = armGuard();
+  try {
+    await new Promise((res) => lookup('example.com', (e) => { assert.equal(e.code, 'EMIXGUARD'); res(); }));
+    await new Promise((res) => resolve4('example.com', (e) => { assert.equal(e.code, 'EMIXGUARD'); res(); }));
+    await assert.rejects(dns.promises.resolveTxt('example.com'), { code: 'EMIXGUARD' });
+    for (const start of [() => spawn('true'), () => execSync('true'), () => new Worker('', { eval: true }), () => process.dlopen({ exports: {} }, 'x.node')]) {
+      assert.throws(start, { code: 'EMIXGUARD' });
+    }
+    assert.deepEqual([...new Set(g.blocked.map((b) => b.kind))], ['dns', 'child process', 'worker thread', 'native addon']);
+  } finally { g.disarm(); }
+  assert.equal(String(execSync('echo restored')).trim(), 'restored');
+  await new Worker('', { eval: true }).terminate();
 });
 
 const word = (v) => encodeAbiParameters(parseAbiParameters('uint256'), [v]);
