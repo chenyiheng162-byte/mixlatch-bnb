@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The browser itself refuses any https request except to the page and the Nym API.
+     RPC hosts are absent on purpose: only the mixnet tunnel can reach them. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://validator.nymtech.net wss:">
+<title>Mixguard: BNB Chain wallet checks over the Nym mixnet</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#111}
+input,select,button{font:inherit;padding:.4rem}
+input{width:100%;box-sizing:border-box}
+pre{background:#f4f4f4;padding:.8rem;overflow:auto;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<h1>Mixguard</h1>
+<p>Check a BNB Chain wallet without showing the RPC provider your IP address. Requests leave through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
+<p>It hides your network address only. The wallet address you query is still visible to the RPC node.</p>
+<p><label>Network <select id="chain"><option value="bsc-testnet">BSC testnet</option><option value="bsc">BSC mainnet</option><option value="opbnb">opBNB</option></select></label></p>
+<p><label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false"></label></p>
+<p><button id="go">Check through mixnet</button> <button id="leak">Try a clearnet bypass</button></p>
+<pre id="log" aria-live="polite">Ready. The first check opens a tunnel and can take a minute.</pre>
+<script type="module" src="dist/app.js"></script>
+</body>
+</html>
