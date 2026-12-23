@@ -1,0 +1,92 @@
+{
+  "at": "2026-12-23T19:58:07.786Z",
+  "node": "v26.15.1",
+  "platform": "darwin",
+  "rows": [
+    {
+      "name": "global fetch",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "node:http request",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "node:http2 session",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "node:tls socket",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "raw TCP socket",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "global WebSocket",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "UDP datagram",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "dns.resolve4",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "dns.Resolver",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "dns/promises Resolver",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "worker thread",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "child node process",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "child curl",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "synchronous child process",
+      "noGuard": true,
+      "guard": false
+    },
+    {
+      "name": "Unix domain socket",
+      "noGuard": true,
+      "guard": true
+    },
+    {
+      "name": "spawnSync saved before arming",
+      "noGuard": true,
+      "guard": true
+    },
+    {
+      "name": "socket opened before arming",
+      "noGuard": true,
+      "guard": true
+    }
+  ]
+}

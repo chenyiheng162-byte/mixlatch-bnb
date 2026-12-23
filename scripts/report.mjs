@@ -7,25 +7,38 @@ import { armGuard } from '../src/guard.mjs';
 import { createMixRpc } from '../src/transport.mjs';
 import { CHAINS, walletStatus } from '../src/bnb.mjs';
 
-const N = Number(process.env.N ?? 5);
-const BUDGET = Number(process.env.BUDGET_MS ?? 280_000);
+const N = Number(process.env.N ?? 10);
+const BUDGET = Number(process.env.BUDGET_MS ?? 600_000);
 const t0 = Date.now();
 const who = '0x000000000000000000000000000000000000dEaD';
 const ECHO = 'https://api.ipify.org?format=json';
-const post = (method) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [] }) });
+const post = (method, params = []) => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
 const mask = (ip) => ip.includes(':') ? ip.split(':').slice(0, 2).join(':') + ':…' : ip.split('.').slice(0, 2).join('.') + '.x.x';
 
+// The calls the product itself makes: the Multicall3 eth_call behind status, watch
+// and the web demo, and the receipt poll of a relay. The call data is taken from
+// walletStatus rather than written out again. eth_sendRawTransaction is not here:
+// repeating it needs newly signed transactions (one run is in broadcast-run.txt).
+const statusCall = async (chain) => {
+  let request;
+  await walletStatus({ request: async (r) => { request = r; throw new Error('captured'); } }, chain, who).catch(() => {});
+  return post(request.method, request.params);
+};
+const relayed = '0x7655da0fea3081d4deb0769a78097b72dcb74440730bd2edac1c0f6584affe0c';
 const flows = [
-  ['BSC testnet eth_blockNumber', CHAINS['bsc-testnet'].endpoints[0], post('eth_blockNumber')],
-  ['BSC mainnet eth_gasPrice', CHAINS.bsc.endpoints[0], post('eth_gasPrice')],
-  ['opBNB eth_blockNumber', CHAINS.opbnb.endpoints[0], post('eth_blockNumber')],
+  ['BSC testnet eth_call (wallet status)', CHAINS['bsc-testnet'].endpoints[0], await statusCall('bsc-testnet')],
+  ['BSC mainnet eth_call (wallet status)', CHAINS.bsc.endpoints[0], await statusCall('bsc')],
+  ['opBNB eth_call (wallet status)', CHAINS.opbnb.endpoints[0], await statusCall('opbnb')],
+  ['BSC testnet eth_getTransactionReceipt', CHAINS['bsc-testnet'].endpoints[0], post('eth_getTransactionReceipt', [relayed])],
 ];
 const timed = async (f, u, o) => {
   const s = performance.now();
   try {
     const r = await Promise.race([f(u, o), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 45_000).unref())]);
     const body = await r.text();
-    return { ok: r.ok, ms: Math.round(performance.now() - s), body };
+    const ms = Math.round(performance.now() - s);
+    const failed = /"error"\s*:/.test(body) || /"result"\s*:\s*null/.test(body);
+    return { ok: r.ok && !failed, ms, body };
   } catch (e) { return { ok: false, ms: Math.round(performance.now() - s), error: String(e.message ?? e) }; }
 };
 
@@ -73,11 +86,13 @@ for (const [label, fn] of [
 }
 save();
 
+const contacted = new Set();
 for (let i = 0; i < N && Date.now() - t0 < BUDGET; i++) {
   for (const [name, u, o] of flows) {
     if (Date.now() - t0 > BUDGET) break;
     const r = await timed(mix.fetch, u, o);
-    (data.flows[name] ??= { url: new URL(u).host, clear: clear[name].map(({ ok, ms }) => ({ ok, ms })), mix: [] }).mix.push({ ok: r.ok, ms: r.ms, error: r.error });
+    (data.flows[name] ??= { url: new URL(u).host, cold: !contacted.has(new URL(u).host), clear: clear[name].map(({ ok, ms }) => ({ ok, ms })), mix: [] }).mix.push({ ok: r.ok, ms: r.ms, error: r.error });
+    contacted.add(new URL(u).host);
     console.error(name, r.ok, r.ms);
     save();
   }

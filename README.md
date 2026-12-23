@@ -11,10 +11,11 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 | Part | File | What it does |
 |---|---|---|
 | Transport | `src/transport.mjs` | HTTPS-only JSON-RPC with endpoint failover and timeouts. It has no default `fetch`, so it cannot fall back to clearnet. |
-| Node guard | `src/guard.mjs` | After the tunnel is up, refuses and records new TCP connections, DNS lookups and UDP sends, except to `*.nymtech.net`. |
+| Node guard | `src/guard.mjs` | After the tunnel is up, refuses and records new TCP connections, DNS queries and UDP sends, except to `*.nymtech.net`, and refuses to start child processes, worker threads or native addons. |
+| Local RPC | `src/serve.mjs` | JSON-RPC on `127.0.0.1` for tools that take an RPC URL. Read methods and signed-transaction relay only; refuses signing methods, browser requests and foreign `Host` headers. |
 | Browser guard | `web/index.html` | A Content-Security-Policy that leaves the RPC hosts out of `connect-src`. |
 | BNB calls | `src/bnb.mjs` | Block, BNB balance and token balances in one Multicall3 call; relay of an already signed transaction and waiting for its receipt. |
-| Agent | `bin/mixguard.mjs` | `status`, `watch` and `broadcast` on BSC, BSC testnet and opBNB. |
+| Agent | `bin/mixguard.mjs` | `status`, `watch`, `broadcast` and `serve` on BSC, BSC testnet and opBNB. `watch` retries, and opens a new tunnel in a new process when the old one stops working. |
 
 ## Run
 
@@ -26,13 +27,31 @@ npm test                 # offline, no network
 node bin/mixguard.mjs status bsc-testnet 0x000000000000000000000000000000000000dEaD
 node bin/mixguard.mjs watch bsc <address>
 node bin/mixguard.mjs broadcast bsc-testnet <signed raw tx>   # sends, then waits for the block
+node bin/mixguard.mjs serve bsc-testnet  # http://127.0.0.1:8545, see below
+npm run bypass           # which ways around the mixnet the guard stops; offline
 node scripts/testnet-tx.mjs new          # throwaway testnet key in ~/.config/mixguard-testnet/; fund it with tBNB
 node scripts/testnet-tx.mjs 0            # signs a 0-value self-transfer offline (argument: nonce)
 npm run build && npx --yes serve web     # browser demo
 npm run report           # re-measures and writes docs/measurements.json
 ```
 
-In our runs the tunnel opened in about 10 seconds, a first request to a host took from 8 to over 40 seconds, repeats about 1 to 4 seconds, and with some exit nodes requests timed out. This suits wallet monitoring and broadcasting, not trading.
+In our runs the tunnel opened in about 10 seconds, a first request to a host took from 7 to over 40 seconds, repeats about 1 to 4 seconds, and with some exit nodes requests timed out. This suits wallet monitoring and broadcasting, not trading.
+
+## Use it from your own code
+
+Point a tool at `mixguard serve`, or pass the transport to viem (the package is not on npm; install it from this repository):
+
+```js
+import { createPublicClient, custom } from 'viem';
+import { openMixnet, armGuard, createMixRpc, CHAINS } from 'mixguard-bnb';
+
+const net = await openMixnet();
+armGuard();
+const rpc = createMixRpc({ endpoints: CHAINS.bsc.endpoints, fetch: net.fetch });
+const client = createPublicClient({ transport: custom(rpc) });
+```
+
+The first request through a new tunnel can take longer than viem's default 10 s HTTP timeout, so raise it when using the local URL: `http(url, { timeout: 300_000 })`. [`scripts/rpc-check.mjs`](scripts/rpc-check.mjs) is a plain viem client that made 11 kinds of read through `serve` on BSC testnet ([log](docs/serve-run.txt)). `cast`, wallets and MCP servers have not been tried. The official BSC nodes decline `eth_getLogs`, so that call moves on to the next endpoint.
 
 ## Relay, measured once on testnet
 
@@ -50,8 +69,9 @@ See [docs/ROUTING_REPORT.md](docs/ROUTING_REPORT.md): every outbound flow, the I
 - Hides the network address only. Wallet addresses, calldata and transactions are still visible to the RPC node and on chain.
 - Repeated queries for the same address can be linked to each other regardless of IP.
 - Unix domain socket and named pipe connections are not blocked by the Node guard.
-- The Node guard patches `net`, `dns.lookup` and `dgram` inside one process. It does not cover `dns.resolve*`, native addons or child processes, and it is not an operating-system firewall.
-- The guard is armed after tunnel setup, so bootstrap traffic (Nym API, gateway connection) is not restricted by it. If the gateway connection drops, reconnecting is refused and the process must be restarted.
+- The Node guard is a set of patches inside one process, not an operating-system firewall. A connection opened before it was armed stays usable, a `spawnSync` reference saved before arming still works, and code that reaches into Node internals can get around it. `npm run bypass` shows the first two, and Unix sockets, getting through ([routing report](docs/ROUTING_REPORT.md#accidental-bypass)).
+- Anyone on the same machine can use the `serve` port while it runs. It holds no key.
+- The guard is armed after tunnel setup, so bootstrap traffic (Nym API, gateway connection) is not restricted by it. If the gateway connection drops, reconnecting is refused and the process must be restarted; `watch` does that by itself, `serve` does not.
 - The browser policy allows any `wss:` host because the gateway is chosen at run time, so it blocks direct HTTPS RPC but not a deliberately written direct WebSocket.
 - The mix-fetch exit node sees which RPC host is contacted. TLS to the RPC host is end to end inside the tunnel.
 - Unaudited hackathon software.

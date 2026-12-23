@@ -20,7 +20,7 @@ const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>':
 const median = (a) => { const s = a.filter((x) => x.ok).map((x) => x.ms).sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
 const slide = (title, body) => `<!doctype html><meta charset=utf-8><style>body{margin:0;padding:34px 48px;font:19px/1.45 system-ui;color:#111;background:#fff}h1{font-size:34px;margin:0 0 18px}pre{font:13px/1.5 Menlo,monospace;background:#111;color:#e8e8e8;padding:14px;white-space:pre-wrap;word-break:break-all}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px 14px;text-align:right}td:first-child,th:first-child{text-align:left}</style><h1>${title}</h1>${body}`;
-const rows = Object.entries(data.flows).map(([n, f]) => `<tr><td>${esc(n)}</td><td>${median(f.clear)}</td><td>${f.mix[0].ms}</td><td>${f.mix.length > 1 ? median(f.mix.slice(1)) : '-'}</td></tr>`).join('');
+const rows = Object.entries(data.flows).map(([n, f]) => `<tr><td>${esc(n)}</td><td>${median(f.clear)}</td><td>${f.cold ? f.mix[0].ms : 'host already contacted'}</td><td>${median(f.mix.slice(f.cold ? 1 : 0))}</td></tr>`).join('');
 
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/profile`,
   '--mute-audio', '--disable-gpu', '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });

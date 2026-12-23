@@ -1,6 +1,6 @@
 # Routing report
 
-Run at 2026-12-23T17:36:54.736Z, Node v26.15.1, one machine, one tunnel, no HTTP proxy variables set. Raw data: [measurements.json](measurements.json). Re-run with `npm run report`.
+Run at 2026-12-23T20:36:07.727Z, Node v26.15.1, one machine, one tunnel, no HTTP proxy variables set. Raw data: [measurements.json](measurements.json). Re-run with `npm run report`, and `npm run bypass` for the bypass table.
 
 ## Outbound flows
 
@@ -10,8 +10,10 @@ Run at 2026-12-23T17:36:54.736Z, Node v26.15.1, one machine, one tunnel, no HTTP
 | DNS for RPC hosts | mixnet (resolved inside the tunnel by the Nym SDK) | |
 | IP echo used by this report | mixnet | |
 | Nym API (`validator.nymtech.net:443`) for topology | clearnet | Needed to find gateways before a tunnel exists. The Nym API sees your IP. |
-| WebSocket to the entry gateway (`ch2.oceanus-nym-vpn-exit.ch:9001` in this run) | clearnet | This is the first hop of the mixnet. The gateway sees your IP, not the destination. |
+| WebSocket to the entry gateway (`gateway12.lunardao.net:9001` in this run) | clearnet | This is the first hop of the mixnet. The gateway sees your IP, not the destination. |
 | Direct RPC and echo requests made by this report before the tunnel | clearnet | Baselines for the IP and latency comparison only. The agent and demo do not make them. |
+| Nym topology refresh (`validator.nymtech.net:443`) while the tunnel is up | clearnet | The guard lets `*.nymtech.net` through. Not seen in this run; seen in another run the same day. |
+| Programs talking to `mixguard serve` | loopback | Does not leave the machine; what is forwarded goes through the mixnet. |
 | Loading the web demo (static files) | clearnet | The web host sees your IP. |
 
 ### TCP connections actually opened
@@ -21,54 +23,72 @@ Recorded with the Node `net.client.socket` diagnostics channel over the whole ru
 | Phase | Host | Connections |
 |---|---|---|
 | baseline | api.ipify.org:443 | 1 |
-| baseline | bsc-testnet-dataseed.bnbchain.org:443 | 1 |
+| baseline | bsc-testnet-dataseed.bnbchain.org:443 | 2 |
 | baseline | bsc-dataseed.bnbchain.org:443 | 1 |
 | baseline | opbnb-mainnet-rpc.bnbchain.org:443 | 1 |
 | setup | validator.nymtech.net:443 | 3 |
-| setup | ch2.oceanus-nym-vpn-exit.ch:9001 | 2 |
+| setup | gateway12.lunardao.net:9001 | 3 |
 
-No connection was opened in the `app` phase (after the tunnel came up and the guard was armed). Limits of this check: it sees new TCP connections of the main thread only, not UDP, reused sockets or worker threads, and it is not a packet capture.
+No connection was opened in the `app` phase (after the tunnel came up and the guard was armed). Limits of this check: it sees new TCP connections of the main thread only, not UDP or reused sockets, and it is not a packet capture.
 
 ## Source IP
 
 | Path | Seen by api.ipify.org |
 |---|---|
 | Direct | 203.0.113.7 (documentation address; real value withheld) |
-| Through the mixnet | 92.223.x.x |
+| Through the mixnet | 213.109.x.x |
 
 Result: the two addresses differ.
 
 ## Accidental bypass
 
-After arming the guard, the report deliberately tries to go around the mixnet:
+`npm run bypass` tries 17 ways out, each in a fresh process, once without the guard and once with it. The target is a listener on the loopback address, and "reached" is counted by the listener, not by the code making the attempt. No tunnel or internet is involved, so anyone can repeat it. Result on macOS ([bypass.json](bypass.json)):
 
-| Attempt | Result |
-|---|---|
-| global fetch | blocked: `mixguard: blocked clearnet tcp to bsc-dataseed.bnbchain.org:443` |
-| raw TCP socket | blocked: `mixguard: blocked clearnet tcp to 192.0.2.1:443` |
-| dns.lookup | blocked: `mixguard: blocked clearnet dns to example.com` |
-| node:https | blocked: `mixguard: blocked clearnet tcp to api.ipify.org:443` |
+| Attempt | No guard | Guard armed |
+|---|---|---|
+| global fetch | reached | stopped |
+| node:http request | reached | stopped |
+| node:http2 session | reached | stopped |
+| node:tls socket | reached | stopped |
+| raw TCP socket | reached | stopped |
+| global WebSocket | reached | stopped |
+| UDP datagram | reached | stopped |
+| dns.resolve4 | reached | stopped |
+| dns.Resolver | reached | stopped |
+| dns/promises Resolver | reached | stopped |
+| worker thread | reached | stopped |
+| child node process | reached | stopped |
+| child curl | reached | stopped |
+| synchronous child process | reached | stopped |
+| Unix domain socket | reached | reached |
+| spawnSync saved before arming | reached | reached |
+| socket opened before arming | reached | reached |
 
+The guard stopped 14 of 17. The last three rows are what an in-process guard does not catch: Unix sockets are left open on purpose (they stay on the machine, though a local proxy behind one would not), and the other two used something obtained before the guard existed. Code that reaches into Node internals is not tested. There is no operating-system isolation mode and no packet capture.
+
+- The measurement run also tries `fetch`, a raw socket, `dns.lookup` and `node:https` with the tunnel up: all four were refused (`blocked` in [measurements.json](measurements.json)).
 - Browser demo: a direct `fetch` to the BSC testnet RPC is refused by the Content-Security-Policy ("Try a clearnet bypass" button).
-- Unit tests cover `fetch`, raw sockets and both DNS lookup APIs (`npm test`).
+- Unit tests also cover named imports of the DNS functions and native addons (`npm test`).
 
 ## Latency (milliseconds)
 
-Tunnel setup: 10948 ms.
+Tunnel setup: 10476 ms. These are the requests the product makes: the Multicall3 `eth_call` behind `status`, `watch` and the web demo, and the receipt poll of a relay.
 
-| Flow | Host | Direct, median | Mixnet, first request to host | Mixnet, median of repeats | Mixnet succeeded |
-|---|---|---|---|---|---|
-| BSC testnet eth_blockNumber | bsc-testnet-dataseed.bnbchain.org | 184 | 28597 | 2223 | 5/5 |
-| BSC mainnet eth_gasPrice | bsc-dataseed.bnbchain.org | 179 | 25551 | 1342 | 5/5 |
-| opBNB eth_blockNumber | opbnb-mainnet-rpc.bnbchain.org | 185 | 26012 | 1695 | 5/5 |
+| Flow | Host | Direct, median | Mixnet, first request to host | Mixnet, median of repeats | Mixnet, slowest repeat | Mixnet succeeded |
+|---|---|---|---|---|---|---|
+| eth_call, BSC testnet | bsc-testnet-dataseed.bnbchain.org | 186 | 7490 | 1892 | 2288 | 10/10 |
+| eth_call, BSC mainnet | bsc-dataseed.bnbchain.org | 179 | 9556 | 1903 | 3791 | 10/10 |
+| eth_call, opBNB | opbnb-mainnet-rpc.bnbchain.org | 188 | 14526 | 1862 | 3682 | 10/10 |
+| eth_getTransactionReceipt, BSC testnet | bsc-testnet-dataseed.bnbchain.org | 184 | (host already contacted) | 1044 | 2903 | 10/10 |
 
-The sample is small (5 requests per path, one tunnel). First contact is slow because DNS, TCP and TLS all cross the mixnet; repeats are much faster.
+Repeats are requests 2 to 10, and all 10 for the receipt flow. First contact is slow because DNS, TCP and TLS all cross the mixnet. `eth_sendRawTransaction` is not in the table: repeating it needs newly signed transactions, so it has the single run below.
 
-An earlier exploratory run from the same machine, with a different exit, was much worse: several requests timed out after about 30 seconds, including attempts against `bsc-dataseed.bnbchain.org`. Exit quality varies, which is why the transport has timeouts and endpoint failover.
+This is one tunnel with one exit, and exits vary a lot. A run of the same script a few minutes earlier, on a heavily loaded machine, got 3 of 12 requests through before it was cut off, the rest timing out or failing; the guard had refused nothing but the deliberate attempts. That is what the timeouts, endpoint failover and tunnel rebuild are for.
 
 ## End to end on BNB Chain
 
-- Node: `walletStatus` on BSC testnet through the mixnet returned chain id 97, block 150193150 in 3890 ms.
+- Node: `walletStatus` on BSC testnet through the mixnet returned chain id 97, block 150216994 in 1812 ms.
+- Local RPC: an ordinary viem client made 11 kinds of read through `mixguard serve`, all answered, no clearnet attempt ([serve-run.txt](serve-run.txt)). The first took 9847 ms. `eth_getLogs` took 31804 ms: the official node answered "limit exceeded" and the next endpoint served it.
 - Command line: see [cli-run.txt](cli-run.txt).
 - Browser: the same check in the web demo returned chain id 97, block 150198505; the RPC call took 11394 ms after tunnel setup, and the page reported success 45 s after the click (the run recorded in the pitch video). Another headless run at phone width the same day took 55 s in all (RPC call 23729 ms, block 150198048). One earlier attempt that day failed while opening the tunnel (`operation timed out`); nothing was sent in clear.
 

@@ -1,29 +1,50 @@
 {
-  "at": "2026-12-23T17:36:54.736Z",
+  "at": "2026-12-23T20:36:07.727Z",
   "node": "v26.15.1",
-  "setupMs": 10948,
+  "setupMs": 10476,
   "clearIp": "203.0.113.7 (documentation address; real value withheld)",
   "sameIp": false,
-  "mixIp": "92.223.x.x",
+  "mixIp": "213.109.x.x",
   "flows": {
-    "BSC testnet eth_blockNumber": {
+    "BSC testnet eth_call (wallet status)": {
       "url": "bsc-testnet-dataseed.bnbchain.org",
+      "cold": true,
       "clear": [
         {
           "ok": true,
-          "ms": 851
+          "ms": 861
         },
         {
           "ok": true,
-          "ms": 182
+          "ms": 186
         },
         {
           "ok": true,
-          "ms": 182
+          "ms": 185
         },
         {
           "ok": true,
-          "ms": 184
+          "ms": 237
+        },
+        {
+          "ok": true,
+          "ms": 198
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 183
+        },
+        {
+          "ok": true,
+          "ms": 186
+        },
+        {
+          "ok": true,
+          "ms": 186
         },
         {
           "ok": true,
@@ -33,32 +54,81 @@
       "mix": [
         {
           "ok": true,
-          "ms": 28597
+          "ms": 7490
         },
         {
           "ok": true,
-          "ms": 3051
+          "ms": 1930
         },
         {
           "ok": true,
-          "ms": 1204
+          "ms": 2288
         },
         {
           "ok": true,
-          "ms": 1395
+          "ms": 2248
         },
         {
           "ok": true,
-          "ms": 3651
+          "ms": 1733
+        },
+        {
+          "ok": true,
+          "ms": 1892
+        },
+        {
+          "ok": true,
+          "ms": 1735
+        },
+        {
+          "ok": true,
+          "ms": 1783
+        },
+        {
+          "ok": true,
+          "ms": 1503
+        },
+        {
+          "ok": true,
+          "ms": 2170
         }
       ]
     },
-    "BSC mainnet eth_gasPrice": {
+    "BSC mainnet eth_call (wallet status)": {
       "url": "bsc-dataseed.bnbchain.org",
+      "cold": true,
       "clear": [
         {
           "ok": true,
-          "ms": 953
+          "ms": 824
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 179
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 181
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 179
         },
         {
           "ok": true,
@@ -67,83 +137,224 @@
         {
           "ok": true,
           "ms": 179
-        },
-        {
-          "ok": true,
-          "ms": 176
-        },
-        {
-          "ok": true,
-          "ms": 180
         }
       ],
       "mix": [
         {
           "ok": true,
-          "ms": 25551
+          "ms": 9556
         },
         {
           "ok": true,
-          "ms": 1431
+          "ms": 1903
         },
         {
           "ok": true,
-          "ms": 957
+          "ms": 2301
         },
         {
           "ok": true,
-          "ms": 1380
+          "ms": 3791
         },
         {
           "ok": true,
-          "ms": 1304
+          "ms": 2075
+        },
+        {
+          "ok": true,
+          "ms": 1799
+        },
+        {
+          "ok": true,
+          "ms": 1796
+        },
+        {
+          "ok": true,
+          "ms": 1784
+        },
+        {
+          "ok": true,
+          "ms": 1844
+        },
+        {
+          "ok": true,
+          "ms": 2239
         }
       ]
     },
-    "opBNB eth_blockNumber": {
+    "opBNB eth_call (wallet status)": {
       "url": "opbnb-mainnet-rpc.bnbchain.org",
+      "cold": true,
       "clear": [
         {
           "ok": true,
-          "ms": 884
+          "ms": 853
         },
         {
           "ok": true,
-          "ms": 184
-        },
-        {
-          "ok": true,
-          "ms": 184
-        },
-        {
-          "ok": true,
-          "ms": 187
+          "ms": 188
         },
         {
           "ok": true,
           "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 196
+        },
+        {
+          "ok": true,
+          "ms": 242
+        },
+        {
+          "ok": true,
+          "ms": 197
+        },
+        {
+          "ok": true,
+          "ms": 189
         }
       ],
       "mix": [
         {
           "ok": true,
-          "ms": 26012
+          "ms": 14526
         },
         {
           "ok": true,
-          "ms": 1567
+          "ms": 1992
         },
         {
           "ok": true,
-          "ms": 1997
+          "ms": 2183
         },
         {
           "ok": true,
-          "ms": 1722
+          "ms": 1676
         },
         {
           "ok": true,
-          "ms": 1667
+          "ms": 1800
+        },
+        {
+          "ok": true,
+          "ms": 1862
+        },
+        {
+          "ok": true,
+          "ms": 1572
+        },
+        {
+          "ok": true,
+          "ms": 3682
+        },
+        {
+          "ok": true,
+          "ms": 2294
+        },
+        {
+          "ok": true,
+          "ms": 1573
+        }
+      ]
+    },
+    "BSC testnet eth_getTransactionReceipt": {
+      "url": "bsc-testnet-dataseed.bnbchain.org",
+      "cold": false,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 870
+        },
+        {
+          "ok": true,
+          "ms": 183
+        },
+        {
+          "ok": true,
+          "ms": 183
+        },
+        {
+          "ok": true,
+          "ms": 183
+        },
+        {
+          "ok": true,
+          "ms": 184
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 184
+        },
+        {
+          "ok": true,
+          "ms": 273
+        },
+        {
+          "ok": true,
+          "ms": 187
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 2903
+        },
+        {
+          "ok": true,
+          "ms": 2665
+        },
+        {
+          "ok": true,
+          "ms": 1117
+        },
+        {
+          "ok": true,
+          "ms": 971
+        },
+        {
+          "ok": true,
+          "ms": 1032
+        },
+        {
+          "ok": true,
+          "ms": 1114
+        },
+        {
+          "ok": true,
+          "ms": 799
+        },
+        {
+          "ok": true,
+          "ms": 722
+        },
+        {
+          "ok": true,
+          "ms": 1055
+        },
+        {
+          "ok": true,
+          "ms": 957
         }
       ]
     }
@@ -153,15 +364,15 @@
       "chain": "bsc-testnet",
       "chainId": 97,
       "address": "0x000000000000000000000000000000000000dEaD",
-      "block": 150193150,
-      "native": "56884.109482140402537419",
+      "block": 150216994,
+      "native": "56884.233015348340598581",
       "tokens": {}
     },
     "attempts": [
       {
         "host": "bsc-testnet-dataseed.bnbchain.org",
         "ok": true,
-        "ms": 3890
+        "ms": 1812
       }
     ]
   },
@@ -189,11 +400,11 @@
   ],
   "sockets": {
     "baseline api.ipify.org:443": 1,
-    "baseline bsc-testnet-dataseed.bnbchain.org:443": 1,
+    "baseline bsc-testnet-dataseed.bnbchain.org:443": 2,
     "baseline bsc-dataseed.bnbchain.org:443": 1,
     "baseline opbnb-mainnet-rpc.bnbchain.org:443": 1,
     "setup validator.nymtech.net:443": 3,
-    "setup ch2.oceanus-nym-vpn-exit.ch:9001": 2
+    "setup gateway12.lunardao.net:9001": 3
   },
   "blocked": [
     "tcp bsc-dataseed.bnbchain.org:443",
