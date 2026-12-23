@@ -53,6 +53,10 @@ const client = createPublicClient({ transport: custom(rpc) });
 
 The first request through a new tunnel can take longer than viem's default 10 s HTTP timeout, so raise it when using the local URL: `http(url, { timeout: 300_000 })`. [`scripts/rpc-check.mjs`](scripts/rpc-check.mjs) is a plain viem client that made 11 kinds of read through `serve` on BSC testnet ([log](docs/serve-run.txt)). `cast`, wallets and MCP servers have not been tried. The official BSC nodes decline `eth_getLogs`, so that call moves on to the next endpoint.
 
+## Watch run
+
+`watch` ran for 34 minutes on BSC testnet with its gateway connection cut on purpose after 8: 28 polls succeeded, the 2 after the cut failed, then it rebuilt the tunnel by itself and carried on, with no connection outside the Nym API and gateways. Recovery took about nine and a half minutes. [Details and raw log](docs/ROUTING_REPORT.md#watch-run-and-a-cut-gateway).
+
 ## Relay, measured once on testnet
 
 A signed BSC testnet transaction went out through the mixnet and was mined: [`0x7655da0f…fe0c`](https://testnet.bscscan.com/tx/0x7655da0fea3081d4deb0769a78097b72dcb74440730bd2edac1c0f6584affe0c), block 150197474. The node's reply took 9.3 s and the receipt was in hand 14.5 s after the send started, both over the mixnet and not counting tunnel setup. Details and what did not go through the mixnet: [routing report](docs/ROUTING_REPORT.md#transaction-relay-on-bsc-testnet).

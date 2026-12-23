@@ -1,0 +1,158 @@
+[mixguard] 2026-12-23T20:38:18.404Z opening mixnet tunnel
+[smolmix] starting tunnel...
+this new storage will not use any encryption
+[probe] 2026-12-23T20:38:18.619Z pid 56282 TCP connection to validator.nymtech.net:443
+attempting to load cryptographic keys...
+Websocket to "wss://nym-exit.ch-2.spectredao.net:9001/" is now open!
+[probe] 2026-12-23T20:38:20.286Z pid 56282 TCP connection to nym-exit.ch-2.spectredao.net:9001
+finished registration with gateway AwWwYN2CKrpkHt6AqyAfra4HTfJ5SoQE85Dn3RjGLtji
+attempting to load cryptographic keys...
+attempting to load cryptographic keys...
+[probe] 2026-12-23T20:38:22.293Z pid 56282 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:38:22.293Z pid 56282 TCP connection to validator.nymtech.net:443
+Websocket to "wss://nym-exit.ch-2.spectredao.net:9001/" is now open!
+[probe] 2026-12-23T20:38:23.668Z pid 56282 TCP connection to nym-exit.ch-2.spectredao.net:9001
+[smolmix] no IPR specified, auto-discovering...
+[smolmix] auto-discovered 633 IPR candidate(s); preferred v1.46.0: wV4S6uH488nuHvhhWMib96S5mGpvFVMMYqXwR3WLMtQ.3J8mYqrMmd72J7UXxDiSu1qwPAqxjYFSRgmVTBfhvPnV@6szekVUSEwKz5EAQ4PMKF75RhwUNUwsQJxtBpTtoNR5U
+[smolmix] connecting to IPR wV4S6uH488nuHvhhWMib96S5mGpvFVMMYqXwR3WLMtQ.3J8mYqrMmd72J7UXxDiSu1qwPAqxjYFSRgmVTBfhvPnV@6szekVUSEwKz5EAQ4PMKF75RhwUNUwsQJxtBpTtoNR5U...
+[ipr] sending connect handshake...
+[smolmix] IPR connected: wV4S6uH488nuHvhhWMib96S5mGpvFVMMYqXwR3WLMtQ.3J8mYqrMmd72J7UXxDiSu1qwPAqxjYFSRgmVTBfhvPnV@6szekVUSEwKz5EAQ4PMKF75RhwUNUwsQJxtBpTtoNR5U (in 2.543037s)
+[smolmix] tunnel ready
+[mixguard] 2026-12-23T20:38:32.625Z tunnel up, clearnet guard armed
+[mixguard] 2026-12-23T20:38:40.233Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (7596 ms)
+[mixguard] 2026-12-23T20:38:40.236Z poll 1: ok, block 150217054 (7609 ms; 1/1 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217054,"native":"56884.233303961916948581","tokens":{}}
+[mixguard] 2026-12-23T20:39:19.025Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (4317 ms)
+[mixguard] 2026-12-23T20:39:19.028Z poll 2: ok, block 150217138 (4321 ms; 2/2 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217138,"native":"56884.233589265542474088","tokens":{}}
+[mixguard] 2026-12-23T20:40:11.570Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1951 ms)
+[mixguard] 2026-12-23T20:40:11.573Z poll 3: ok, block 150217257 (1956 ms; 3/3 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217257,"native":"56884.234248136378200302","tokens":{}}
+[mixguard] 2026-12-23T20:40:55.403Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1617 ms)
+[mixguard] 2026-12-23T20:40:55.404Z poll 4: ok, block 150217355 (1618 ms; 4/4 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217355,"native":"56884.234570014888513409","tokens":{}}
+[mixguard] 2026-12-23T20:41:47.138Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2908 ms)
+[mixguard] 2026-12-23T20:41:47.138Z poll 5: ok, block 150217469 (2908 ms; 5/5 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217469,"native":"56884.235358579391126516","tokens":{}}
+[mixguard] 2026-12-23T20:42:36.020Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2874 ms)
+[mixguard] 2026-12-23T20:42:36.020Z poll 6: ok, block 150217579 (2875 ms; 6/6 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217579,"native":"56884.23575554939815273","tokens":{}}
+[probe] 2026-12-23T20:43:23.701Z pid 56282 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:43:24.327Z pid 56282 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:43:24.332Z pid 56282 TCP connection to validator.nymtech.net:443
+[mixguard] 2026-12-23T20:43:24.445Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2019 ms)
+[mixguard] 2026-12-23T20:43:24.449Z poll 7: ok, block 150217686 (2023 ms; 7/7 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217686,"native":"56884.236008076415765837","tokens":{}}
+[mixguard] 2026-12-23T20:44:18.321Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2791 ms)
+[mixguard] 2026-12-23T20:44:18.324Z poll 8: ok, block 150217804 (2797 ms; 8/8 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217804,"native":"56884.236341769784013054","tokens":{}}
+[mixguard] 2026-12-23T20:44:55.992Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1619 ms)
+[mixguard] 2026-12-23T20:44:55.995Z poll 9: ok, block 150217889 (1622 ms; 9/9 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217889,"native":"56884.236533315820328548","tokens":{}}
+[mixguard] 2026-12-23T20:45:43.242Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2088 ms)
+[mixguard] 2026-12-23T20:45:43.248Z poll 10: ok, block 150217994 (2097 ms; 10/10 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150217994,"native":"56884.236911444612780226","tokens":{}}
+[probe] 2026-12-23T20:46:22.014Z pid 56282 cutting 2 gateway connection(s) on purpose
+[mixguard] 2026-12-23T20:47:35.051Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: timeout (60060 ms)
+[probe] 2026-12-23T20:48:23.802Z pid 56282 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:48:24.415Z pid 56282 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:48:24.499Z pid 56282 TCP connection to validator.nymtech.net:443
+[mixguard] 2026-12-23T20:48:35.117Z eth_call via mixnet bsc-testnet-rpc.publicnode.com: timeout (60058 ms)
+[mixguard] 2026-12-23T20:49:35.339Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: timeout (60215 ms)
+[mixguard] 2026-12-23T20:50:35.563Z eth_call via mixnet bsc-testnet-rpc.publicnode.com: timeout (60012 ms)
+[mixguard] 2026-12-23T20:50:35.568Z poll 11: failed (1 in a row): eth_call: 4 mixnet attempts failed; nothing was sent in clear
+[mixguard] 2026-12-23T20:52:37.478Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: timeout (60016 ms)
+[probe] 2026-12-23T20:53:23.925Z pid 56282 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:53:25.323Z pid 56282 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:53:25.327Z pid 56282 TCP connection to validator.nymtech.net:443
+[mixguard] 2026-12-23T20:53:37.663Z eth_call via mixnet bsc-testnet-rpc.publicnode.com: timeout (60180 ms)
+[mixguard] 2026-12-23T20:54:37.695Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: timeout (60031 ms)
+[mixguard] 2026-12-23T20:55:37.708Z eth_call via mixnet bsc-testnet-rpc.publicnode.com: timeout (60009 ms)
+[mixguard] 2026-12-23T20:55:37.710Z poll 12: failed (2 in a row): eth_call: 4 mixnet attempts failed; nothing was sent in clear
+[mixguard] 2026-12-23T20:55:37.731Z rebuilding the tunnel in 5 s; nothing is sent meanwhile
+[mixguard] 2026-12-23T20:55:42.923Z opening mixnet tunnel
+[smolmix] starting tunnel...
+this new storage will not use any encryption
+[probe] 2026-12-23T20:55:43.125Z pid 7472 TCP connection to validator.nymtech.net:443
+attempting to load cryptographic keys...
+Websocket to "wss://hu1.oceanus-nym-vpn-exit.ch:9001/" is now open!
+[probe] 2026-12-23T20:55:44.982Z pid 7472 TCP connection to hu1.oceanus-nym-vpn-exit.ch:9001
+finished registration with gateway 3jEi7VadtD3zsjNuAgkuYWRPeHFk8mLbgpzUpqwgeCpA
+attempting to load cryptographic keys...
+attempting to load cryptographic keys...
+[probe] 2026-12-23T20:55:46.885Z pid 7472 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T20:55:46.885Z pid 7472 TCP connection to validator.nymtech.net:443
+Websocket to "wss://hu1.oceanus-nym-vpn-exit.ch:9001/" is now open!
+[probe] 2026-12-23T20:55:48.260Z pid 7472 TCP connection to hu1.oceanus-nym-vpn-exit.ch:9001
+[smolmix] no IPR specified, auto-discovering...
+[smolmix] auto-discovered 633 IPR candidate(s); preferred v1.46.0: B4QnvhpLXF2fbUMfmMFqjAMg79ai4BccSKfFJFPSHiRP.6SMx5nP45iabnXequfDUJheLZmmwRrQqxvVQBGYYSptA@AQ5ksicCMS7wk5dpbXCXjyRuBd13FHjXyn7wZkDiDNAw
+[smolmix] connecting to IPR B4QnvhpLXF2fbUMfmMFqjAMg79ai4BccSKfFJFPSHiRP.6SMx5nP45iabnXequfDUJheLZmmwRrQqxvVQBGYYSptA@AQ5ksicCMS7wk5dpbXCXjyRuBd13FHjXyn7wZkDiDNAw...
+[ipr] sending connect handshake...
+[smolmix] IPR connected: B4QnvhpLXF2fbUMfmMFqjAMg79ai4BccSKfFJFPSHiRP.6SMx5nP45iabnXequfDUJheLZmmwRrQqxvVQBGYYSptA@AQ5ksicCMS7wk5dpbXCXjyRuBd13FHjXyn7wZkDiDNAw (in 4.111934s)
+[smolmix] tunnel ready
+[mixguard] 2026-12-23T20:55:55.361Z tunnel up, clearnet guard armed
+[mixguard] 2026-12-23T20:56:04.391Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (9028 ms)
+[mixguard] 2026-12-23T20:56:04.393Z poll 1: ok, block 150219371 (9032 ms; 1/1 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150219371,"native":"56884.241681644063750228","tokens":{}}
+[mixguard] 2026-12-23T20:57:02.763Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1887 ms)
+[mixguard] 2026-12-23T20:57:02.767Z poll 2: ok, block 150219500 (1893 ms; 2/2 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150219500,"native":"56884.242051590294386408","tokens":{}}
+[mixguard] 2026-12-23T20:57:49.575Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (3817 ms)
+[mixguard] 2026-12-23T20:57:49.580Z poll 3: ok, block 150219604 (3826 ms; 3/3 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150219604,"native":"56884.242511268410397435","tokens":{}}
+[mixguard] 2026-12-23T20:58:25.593Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1872 ms)
+[mixguard] 2026-12-23T20:58:25.593Z poll 4: ok, block 150219684 (1875 ms; 4/4 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150219684,"native":"56884.242669855696410542","tokens":{}}
+[mixguard] 2026-12-23T20:59:30.445Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (5531 ms)
+[mixguard] 2026-12-23T20:59:30.446Z poll 5: ok, block 150219829 (5533 ms; 5/5 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150219829,"native":"56884.243028508166436756","tokens":{}}
+[mixguard] 2026-12-23T21:00:27.627Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2229 ms)
+[mixguard] 2026-12-23T21:00:27.628Z poll 6: ok, block 150219956 (2236 ms; 6/6 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150219956,"native":"56884.243599597957649863","tokens":{}}
+[probe] 2026-12-23T21:00:49.512Z pid 7472 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T21:00:50.170Z pid 7472 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T21:00:50.177Z pid 7472 TCP connection to validator.nymtech.net:443
+[mixguard] 2026-12-23T21:01:00.913Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2388 ms)
+[mixguard] 2026-12-23T21:01:00.914Z poll 7: ok, block 150220028 (2390 ms; 7/7 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220028,"native":"56884.24388923423251297","tokens":{}}
+[mixguard] 2026-12-23T21:01:50.084Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2034 ms)
+[mixguard] 2026-12-23T21:01:50.085Z poll 8: ok, block 150220139 (2037 ms; 8/8 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220139,"native":"56884.244233369382260187","tokens":{}}
+[mixguard] 2026-12-23T21:02:27.505Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2661 ms)
+[mixguard] 2026-12-23T21:02:27.505Z poll 9: ok, block 150220221 (2661 ms; 9/9 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220221,"native":"56884.244667731894271214","tokens":{}}
+[mixguard] 2026-12-23T21:03:14.492Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1818 ms)
+[mixguard] 2026-12-23T21:03:14.497Z poll 10: ok, block 150220326 (1824 ms; 10/10 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220326,"native":"56884.244870609167284321","tokens":{}}
+[mixguard] 2026-12-23T21:03:52.237Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1980 ms)
+[mixguard] 2026-12-23T21:03:52.240Z poll 11: ok, block 150220409 (1984 ms; 11/11 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220409,"native":"56884.245243442308297428","tokens":{}}
+[mixguard] 2026-12-23T21:04:36.670Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (3801 ms)
+[mixguard] 2026-12-23T21:04:36.672Z poll 12: ok, block 150220508 (3804 ms; 12/12 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220508,"native":"56884.245746512788554208","tokens":{}}
+[mixguard] 2026-12-23T21:05:17.543Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (3966 ms)
+[mixguard] 2026-12-23T21:05:17.550Z poll 13: ok, block 150220599 (3987 ms; 13/13 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220599,"native":"56884.246262747407565235","tokens":{}}
+[probe] 2026-12-23T21:06:00.175Z pid 7472 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T21:06:04.022Z pid 7472 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T21:06:04.023Z pid 7472 TCP connection to validator.nymtech.net:443
+[mixguard] 2026-12-23T21:06:15.724Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1629 ms)
+[mixguard] 2026-12-23T21:06:15.734Z poll 14: ok, block 150220728 (1640 ms; 14/14 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220728,"native":"56884.246540569807929814","tokens":{}}
+[mixguard] 2026-12-23T21:07:12.092Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (13143 ms)
+[mixguard] 2026-12-23T21:07:12.238Z poll 15: ok, block 150220852 (13293 ms; 15/15 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220852,"native":"56884.247138247453140841","tokens":{}}
+[mixguard] 2026-12-23T21:07:49.905Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2213 ms)
+[mixguard] 2026-12-23T21:07:49.907Z poll 16: ok, block 150220936 (2215 ms; 16/16 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150220936,"native":"56884.247592183203851868","tokens":{}}
+[mixguard] 2026-12-23T21:08:34.006Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (2272 ms)
+[mixguard] 2026-12-23T21:08:34.006Z poll 17: ok, block 150221034 (2273 ms; 17/17 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150221034,"native":"56884.247880142606864975","tokens":{}}
+[mixguard] 2026-12-23T21:09:20.366Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (4056 ms)
+[mixguard] 2026-12-23T21:09:20.366Z poll 18: ok, block 150221137 (4057 ms; 18/18 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150221137,"native":"56884.248381027075491189","tokens":{}}
+[probe] 2026-12-23T21:10:49.265Z pid 7472 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T21:10:50.157Z pid 7472 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-23T21:10:50.161Z pid 7472 TCP connection to validator.nymtech.net:443
+[mixguard] 2026-12-23T21:11:19.033Z eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: timeout (60984 ms)
+[mixguard] 2026-12-23T21:12:19.201Z eth_call via mixnet bsc-testnet-rpc.publicnode.com: timeout (60167 ms)
