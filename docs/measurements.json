@@ -1,0 +1,204 @@
+{
+  "at": "2026-12-23T17:36:54.736Z",
+  "node": "v26.15.1",
+  "setupMs": 10948,
+  "clearIp": "203.0.113.7 (documentation address; real value withheld)",
+  "sameIp": false,
+  "mixIp": "92.223.x.x",
+  "flows": {
+    "BSC testnet eth_blockNumber": {
+      "url": "bsc-testnet-dataseed.bnbchain.org",
+      "clear": [
+        {
+          "ok": true,
+          "ms": 851
+        },
+        {
+          "ok": true,
+          "ms": 182
+        },
+        {
+          "ok": true,
+          "ms": 182
+        },
+        {
+          "ok": true,
+          "ms": 184
+        },
+        {
+          "ok": true,
+          "ms": 184
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 28597
+        },
+        {
+          "ok": true,
+          "ms": 3051
+        },
+        {
+          "ok": true,
+          "ms": 1204
+        },
+        {
+          "ok": true,
+          "ms": 1395
+        },
+        {
+          "ok": true,
+          "ms": 3651
+        }
+      ]
+    },
+    "BSC mainnet eth_gasPrice": {
+      "url": "bsc-dataseed.bnbchain.org",
+      "clear": [
+        {
+          "ok": true,
+          "ms": 953
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 179
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 180
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 25551
+        },
+        {
+          "ok": true,
+          "ms": 1431
+        },
+        {
+          "ok": true,
+          "ms": 957
+        },
+        {
+          "ok": true,
+          "ms": 1380
+        },
+        {
+          "ok": true,
+          "ms": 1304
+        }
+      ]
+    },
+    "opBNB eth_blockNumber": {
+      "url": "opbnb-mainnet-rpc.bnbchain.org",
+      "clear": [
+        {
+          "ok": true,
+          "ms": 884
+        },
+        {
+          "ok": true,
+          "ms": 184
+        },
+        {
+          "ok": true,
+          "ms": 184
+        },
+        {
+          "ok": true,
+          "ms": 187
+        },
+        {
+          "ok": true,
+          "ms": 185
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 26012
+        },
+        {
+          "ok": true,
+          "ms": 1567
+        },
+        {
+          "ok": true,
+          "ms": 1997
+        },
+        {
+          "ok": true,
+          "ms": 1722
+        },
+        {
+          "ok": true,
+          "ms": 1667
+        }
+      ]
+    }
+  },
+  "wallet": {
+    "status": {
+      "chain": "bsc-testnet",
+      "chainId": 97,
+      "address": "0x000000000000000000000000000000000000dEaD",
+      "block": 150193150,
+      "native": "56884.109482140402537419",
+      "tokens": {}
+    },
+    "attempts": [
+      {
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ok": true,
+        "ms": 3890
+      }
+    ]
+  },
+  "bypass": [
+    {
+      "label": "global fetch",
+      "blocked": true,
+      "error": "mixguard: blocked clearnet tcp to bsc-dataseed.bnbchain.org:443"
+    },
+    {
+      "label": "raw TCP socket",
+      "blocked": true,
+      "error": "mixguard: blocked clearnet tcp to 192.0.2.1:443"
+    },
+    {
+      "label": "dns.lookup",
+      "blocked": true,
+      "error": "mixguard: blocked clearnet dns to example.com"
+    },
+    {
+      "label": "node:https",
+      "blocked": true,
+      "error": "mixguard: blocked clearnet tcp to api.ipify.org:443"
+    }
+  ],
+  "sockets": {
+    "baseline api.ipify.org:443": 1,
+    "baseline bsc-testnet-dataseed.bnbchain.org:443": 1,
+    "baseline bsc-dataseed.bnbchain.org:443": 1,
+    "baseline opbnb-mainnet-rpc.bnbchain.org:443": 1,
+    "setup validator.nymtech.net:443": 3,
+    "setup ch2.oceanus-nym-vpn-exit.ch:9001": 2
+  },
+  "blocked": [
+    "tcp bsc-dataseed.bnbchain.org:443",
+    "tcp 192.0.2.1:443",
+    "dns example.com",
+    "tcp api.ipify.org:443"
+  ]
+}

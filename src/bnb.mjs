@@ -1,0 +1,48 @@
+// Read-only BNB Chain calls, batched through Multicall3 so that one mixnet
+// round trip answers "what does this wallet hold".
+import { decodeFunctionResult, encodeFunctionData, formatUnits, getAddress, parseAbi, keccak256 } from 'viem';
+
+export const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
+
+export const CHAINS = {
+  bsc: { id: 56, endpoints: ['https://bsc-dataseed.bnbchain.org', 'https://bsc-rpc.publicnode.com', 'https://bsc-dataseed1.defibit.io'],
+    tokens: [['USDT', '0x55d398326f99059fF775485246999027B3197955', 18], ['USDC', '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', 18]] },
+  'bsc-testnet': { id: 97, endpoints: ['https://bsc-testnet-dataseed.bnbchain.org', 'https://bsc-testnet-rpc.publicnode.com'], tokens: [] },
+  opbnb: { id: 204, endpoints: ['https://opbnb-mainnet-rpc.bnbchain.org', 'https://opbnb-rpc.publicnode.com'], tokens: [] },
+};
+
+const abi = parseAbi([
+  'function aggregate3((address target, bool allowFailure, bytes callData)[] calls) view returns ((bool success, bytes returnData)[])',
+  'function getEthBalance(address a) view returns (uint256)',
+  'function getBlockNumber() view returns (uint256)',
+  'function getChainId() view returns (uint256)',
+  'function balanceOf(address a) view returns (uint256)',
+]);
+
+export async function walletStatus(rpc, chainName, address) {
+  const chain = CHAINS[chainName];
+  if (!chain) throw new Error(`unknown chain ${chainName}`);
+  const who = getAddress(address);
+  const mc = (functionName, args = []) => ({ target: MULTICALL3, allowFailure: false, callData: encodeFunctionData({ abi, functionName, args }) });
+  const calls = [mc('getChainId'), mc('getBlockNumber'), mc('getEthBalance', [who]),
+    ...chain.tokens.map(([, token]) => ({ target: token, allowFailure: false, callData: encodeFunctionData({ abi, functionName: 'balanceOf', args: [who] }) }))];
+  const raw = await rpc.request({ method: 'eth_call', params: [{ to: MULTICALL3, data: encodeFunctionData({ abi, functionName: 'aggregate3', args: [calls] }) }, 'latest'] });
+  const out = decodeFunctionResult({ abi, functionName: 'aggregate3', data: raw });
+  const num = (i, functionName) => decodeFunctionResult({ abi, functionName, data: out[i].returnData });
+  const chainId = Number(num(0, 'getChainId'));
+  if (chainId !== chain.id) throw new Error(`endpoint is on chain ${chainId}, expected ${chain.id}`);
+  return {
+    chain: chainName, chainId, address: who, block: Number(num(1, 'getBlockNumber')),
+    native: formatUnits(num(2, 'getEthBalance'), 18),
+    tokens: Object.fromEntries(chain.tokens.map(([sym, , dec], i) => [sym, formatUnits(num(3 + i, 'balanceOf'), dec)])),
+  };
+}
+
+// Relays a transaction that was signed elsewhere. Mixguard never holds a key.
+export async function broadcast(rpc, rawTx) {
+  if (!/^0x([0-9a-fA-F]{2}){60,}$/.test(rawTx)) throw new Error('not a signed raw transaction');
+  const expected = keccak256(rawTx);
+  const hash = await rpc.request({ method: 'eth_sendRawTransaction', params: [rawTx] });
+  if (hash.toLowerCase() !== expected) throw new Error(`node returned ${hash}, expected ${expected}`);
+  return hash;
+}

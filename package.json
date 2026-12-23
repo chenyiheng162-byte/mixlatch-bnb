@@ -1,0 +1,25 @@
+{
+  "name": "mixguard-bnb",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "mixguard": "bin/mixguard.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/core.test.mjs",
+    "report": "node scripts/report.mjs",
+    "build": "esbuild web/app.mjs --bundle --format=esm --conditions=browser --outfile=web/dist/app.js"
+  },
+  "dependencies": {
+    "@nymproject/mix-fetch": "^3.1.2",
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,6 @@
+$ mixguard status bsc-testnet 0x000000000000000000000000000000000000dEaD
+[mixguard] opening mixnet tunnel
+[mixguard] tunnel up, clearnet guard armed
+[mixguard] eth_call via mixnet bsc-testnet-dataseed.bnbchain.org: ok (8289 ms)
+{"chain":"bsc-testnet","chainId":97,"address":"0x000000000000000000000000000000000000dEaD","block":150193228,"native":"56884.109884881290150526","tokens":{}}
+[mixguard] blocked clearnet attempts: 0
