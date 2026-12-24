@@ -20,7 +20,9 @@ export const ALLOWED_METHODS = new Set([
   'eth_getBlockByNumber', 'eth_getBlockByHash', 'eth_sendRawTransaction', 'net_version', 'web3_clientVersion',
 ]);
 
-export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_000, onAttempt }) {
+// retrySilent: false gives up after a request that brought no complete reply, because the same
+// tunnel is unlikely to do better; an error from a node still moves on to the next node.
+export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_000, retrySilent = true, onAttempt }) {
   if (typeof fetch !== 'function') throw new TypeError('createMixRpc: pass the mixnet fetch explicitly');
   if (!endpoints?.length) throw new TypeError('createMixRpc: no endpoints');
   for (const e of endpoints) {
@@ -38,20 +40,26 @@ export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_00
       const url = endpoints[next % endpoints.length];
       const started = Date.now();
       let body;
+      let replied = false;
       try {
-        const res = await withTimeout(fetch(url, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
-        }), timeoutMs);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        body = await res.json();
+        // the limit covers the body too: an exit can also go silent halfway through a reply
+        body = await withTimeout((async () => {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
+          });
+          if (res.ok) return res.json().then((reply) => { replied = true; return reply; });
+          replied = true;
+          throw new Error(`HTTP ${res.status}`);
+        })(), timeoutMs);
         if (!body || (body.result === undefined && !body.error)) throw new Error('not a JSON-RPC reply');
       } catch (err) {
         const entry = { url, ok: false, ms: Date.now() - started, error: String(err?.message ?? err) };
         log.push(entry);
         onAttempt?.({ method, ...entry });
         rotate(url); // to another endpoint, still through the same fetch
+        if (!replied && !retrySilent) break;
         continue;
       }
       // -32005 "limit exceeded" is this node declining to serve (the official BSC
@@ -72,16 +80,16 @@ export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_00
       }
       return body.result;
     }
-    throw new MixRouteError(`${method}: ${attempts} mixnet attempts failed; nothing was sent in clear`, log);
+    throw new MixRouteError(`${method}: ${log.length} mixnet attempt${log.length === 1 ? '' : 's'} failed; nothing was sent in clear`, log);
   }
 
   return { request };
 }
 
-function withTimeout(promise, ms) {
+export function withTimeout(promise, ms, message = 'timeout') {
   let timer;
   return Promise.race([
     promise,
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); }),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); }),
   ]).finally(() => clearTimeout(timer));
 }

@@ -50,7 +50,7 @@ async function visit() {
     while (Date.now() - started < LIMIT_MS) {
       await sleep(500);
       s = await js(`({ state: document.querySelector('#status')?.dataset.state, text: document.querySelector('#status')?.textContent, log: document.querySelector('#log')?.textContent })`) ?? s;
-      const marks = s?.log?.match(/^(opening mixnet tunnel|tunnel ready)/gm) ?? [];
+      const marks = s?.log?.match(/^(opening mixnet tunnel|tunnel ready|tunnel \d+: open(ing)?$)/gm) ?? [];
       while (steps.length < marks.length) steps.push([marks[steps.length], Math.round((Date.now() - started) / 1000)]);
       if (s?.state === 'ok' || s?.state === 'fail') break;
     }
@@ -58,10 +58,10 @@ async function visit() {
     return {
       at, outcome: s?.state === 'ok' || s?.state === 'fail' ? s.state : 'no result in time',
       seconds: Math.round((Date.now() - started) / 1000),
-      tunnelsTried: log.split('opening mixnet tunnel').length - 1,
-      tunnelsReady: log.split('tunnel ready').length - 1,
+      tunnelsTried: log.match(/^(opening mixnet tunnel|tunnel \d+: opening$)/gm)?.length ?? 0,
+      tunnelsReady: log.match(/^(tunnel ready|tunnel \d+: open$)/gm)?.length ?? 0,
       steps,
-      requests: [...log.matchAll(/^(\w+) -> (\S+) via mixnet: (.*) \((\d+) ms\)$/gm)].map(([, method, host, result, ms]) => ({ method, host, result, ms: Number(ms) })),
+      requests: [...log.matchAll(/^(?:tunnel \d+: )?(\w+) -> (\S+) via mixnet: (.*) \((\d+) ms\)$/gm)].map(([, method, host, result, ms]) => ({ method, host, result, ms: Number(ms) })),
       load: Number(loadavg()[0].toFixed(1)), text: s?.text,
     };
   } catch (e) {

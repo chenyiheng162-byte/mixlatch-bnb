@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- One mixnet tunnel, in a hidden frame of index.html. Besides its own files it may contact
+     the Nym API and, over wss:, the entry gateway. The RPC hosts are absent on purpose. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://validator.nymtech.net wss:">
+<title>Mixlatch tunnel</title>
+</head>
+<body><script type="module" src="dist/tunnel.js"></script></body>
+</html>

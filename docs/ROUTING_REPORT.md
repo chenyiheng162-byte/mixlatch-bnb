@@ -227,7 +227,7 @@ The demo video replays that transaction from the published page (9 s, on a tunne
 
 ## Wallet check from clean machines
 
-The published page, opened by headless Chrome on GitHub-hosted Linux runners, one press of "Check through mixnet" per visit. Four runners, five visits each, 2026-12-24 16:43 to 16:47 UTC. Raw results: [web-check-2026-12-24.json](web-check-2026-12-24.json), [run](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/runs/51627392391).
+The page published at that time, which tried one tunnel after another, opened by headless Chrome on GitHub-hosted Linux runners, one press of "Check through mixnet" per visit. Four runners, five visits each, 2026-12-24 16:43 to 16:47 UTC. Raw results: [web-check-2026-12-24.json](web-check-2026-12-24.json), [run](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/runs/51627392391).
 
 | Visits | Answered | Median | Fastest | Slowest | First tunnel was enough |
 |---|---|---|---|---|---|

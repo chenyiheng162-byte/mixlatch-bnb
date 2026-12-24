@@ -1,0 +1,49 @@
+# Compares the web demo in this commit with the one in the commit before it, 20 visits each, on clean
+# GitHub-hosted runners. Old and new take turns on the same runner. A visit that gets no answer is a
+# result, not a failed job. Reads only; no key, no transaction. Runs only on race/ branches.
+name: web-race
+on:
+  push:
+    branches: ['race/**']
+permissions:
+  contents: read
+jobs:
+  visits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: git worktree add -q ../before HEAD^
+      - run: node scripts/web-race.mjs run ../before/web web 4 "web-race-${{ matrix.part }}.json"
+        env:
+          CHROME: google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-race-${{ matrix.part }}
+          path: web-race-*.json
+  summary:
+    needs: visits
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+          merge-multiple: true
+      - run: node scripts/web-race.mjs summary results/*.json | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
