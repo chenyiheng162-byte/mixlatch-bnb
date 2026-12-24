@@ -75,7 +75,7 @@ try {
     await sleep(4000);
     await toStatus();
     if (attempt === 1) await shot('Now the same check through the mixnet. The page shows what it is doing and how long it has waited.');
-    do { await sleep(2000); state = await js("document.getElementById('status').dataset.state"); } while (state === 'busy' && Date.now() - t0 < 240_000);
+    do { await sleep(2000); state = await js("document.getElementById('status').dataset.state"); } while (state !== 'ok' && state !== 'fail' && Date.now() - t0 < 240_000);
     console.log('attempt', attempt, state, await js("document.getElementById('log').textContent"));
   }
   if (state !== 'ok') throw new Error('mixnet check did not finish');

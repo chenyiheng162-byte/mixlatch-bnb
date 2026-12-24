@@ -5048,7 +5048,10 @@ var busy = (on) => {
   $("ip").disabled = on;
   $("send").disabled = on;
 };
-$("go").onclick = async () => {
+var MAX_TUNNELS = 3;
+var RESUME = "mixlatch-resume";
+$("go").onclick = () => check();
+async function check({ run = 1, started = Date.now() } = {}) {
   const chain = $("chain").value;
   $("result").hidden = true;
   let who;
@@ -5058,10 +5061,9 @@ $("go").onclick = async () => {
     return show("status", "fail", "That is not a valid address. Nothing was sent.");
   }
   busy(true);
-  const started = Date.now();
   const elapsed = () => `${Math.round((Date.now() - started) / 1e3)} s`;
   let step = "Connecting to the mixnet";
-  const tick = () => show("status", "busy", `${step}\u2026 ${elapsed()} elapsed`);
+  const tick = () => show("status", "busy", `${run > 1 ? `Tunnel ${run} of ${MAX_TUNNELS}: ` : ""}${step}\u2026 ${elapsed()} elapsed`);
   tick();
   const timer = setInterval(tick, 500);
   let connected = false;
@@ -5070,7 +5072,7 @@ $("go").onclick = async () => {
     connected = true;
     step = "Tunnel ready, asking the RPC node through it";
     tick();
-    const rpc = rpcFor(chain, net);
+    const rpc = rpcFor(chain, net, 2);
     const s = await walletStatus(rpc, chain, who);
     log(JSON.stringify(s, null, 2));
     const rows = [["Network", `${chain} (chain id ${s.chainId})`], ["Block", s.block], [chain === "bsc-testnet" ? "tBNB" : "BNB", s.native], ...Object.entries(s.tokens), ["Address", s.address]];
@@ -5078,16 +5080,26 @@ $("go").onclick = async () => {
     $("result").hidden = false;
     show("status", "ok", `Success in ${elapsed()}, through the mixnet.`);
   } catch (e) {
-    log(`failed: ${e.message}`);
-    show("status", "fail", `Failed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, "")}. Nothing was sent in clear. ${connected ? "Try again, or reload the page for a new tunnel." : "Reload the page to try a new tunnel."}`);
+    log(`failed: ${e.message ?? e}`);
+    if (run < MAX_TUNNELS && navigator.onLine && (!connected || e instanceof MixRouteError)) {
+      log(`reloading the page for tunnel ${run + 1} of ${MAX_TUNNELS}; nothing was sent in clear`);
+      try {
+        sessionStorage.setItem(RESUME, JSON.stringify({ run: run + 1, started, chain, who, lines }));
+        location.reload();
+        return;
+      } catch {
+      }
+    }
+    show("status", "fail", `Failed after ${elapsed()}: ${String(e.message ?? e).replace(/[\s.;]+$/, "")}. Nothing was sent in clear. ${connected ? "Try again, or reload the page for a new tunnel." : "Reload the page to try a new tunnel."}`);
   } finally {
     clearInterval(timer);
     busy(false);
   }
-};
-var rpcFor = (chain, net) => createMixRpc({
+}
+var rpcFor = (chain, net, attempts) => createMixRpc({
   endpoints: CHAINS[chain].endpoints,
   fetch: net.fetch,
+  attempts,
   onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? "ok" : a.error} (${a.ms} ms)`)
 });
 $("send").onclick = async () => {
@@ -5171,6 +5183,20 @@ $("ip").onclick = async () => {
     busy(false);
   }
 };
+for (const b of document.querySelectorAll("button")) b.disabled = false;
+show("status", "idle", "Ready. No tunnel yet.");
+var resume;
+try {
+  resume = JSON.parse(sessionStorage.getItem(RESUME));
+  sessionStorage.removeItem(RESUME);
+} catch {
+}
+if (resume) {
+  $("chain").value = resume.chain;
+  $("addr").value = resume.who;
+  lines = resume.lines;
+  check(resume);
+}
 /*! Bundled license information:
 
 @noble/hashes/esm/utils.js:

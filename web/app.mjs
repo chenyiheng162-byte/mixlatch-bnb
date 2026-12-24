@@ -1,6 +1,6 @@
 import { getAddress } from 'viem';
 import { openMixnet } from '../src/mixnet.mjs';
-import { createMixRpc } from '../src/transport.mjs';
+import { createMixRpc, MixRouteError } from '../src/transport.mjs';
 import { CHAINS, broadcast, checkTestnetTx, waitForReceipt, walletStatus } from '../src/bnb.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -19,7 +19,14 @@ const openTunnel = () => {
 // one tunnel, one action at a time
 const busy = (on) => { $('go').disabled = on; $('ip').disabled = on; $('send').disabled = on; };
 
-$('go').onclick = async () => {
+// A page can open only one tunnel. When it fails, the check moves on to a new one by reloading
+// the page, up to MAX_TUNNELS in all. The state for that stays in this tab and is read once.
+const MAX_TUNNELS = 3;
+const RESUME = 'mixlatch-resume';
+
+$('go').onclick = () => check();
+
+async function check({ run = 1, started = Date.now() } = {}) {
   const chain = $('chain').value;
   $('result').hidden = true;
   let who;
@@ -27,10 +34,9 @@ $('go').onclick = async () => {
   catch { return show('status', 'fail', 'That is not a valid address. Nothing was sent.'); }
 
   busy(true);
-  const started = Date.now();
   const elapsed = () => `${Math.round((Date.now() - started) / 1000)} s`;
   let step = 'Connecting to the mixnet';
-  const tick = () => show('status', 'busy', `${step}… ${elapsed()} elapsed`);
+  const tick = () => show('status', 'busy', `${run > 1 ? `Tunnel ${run} of ${MAX_TUNNELS}: ` : ''}${step}… ${elapsed()} elapsed`);
   tick();
   const timer = setInterval(tick, 500);
   let connected = false;
@@ -39,7 +45,7 @@ $('go').onclick = async () => {
     connected = true;
     step = 'Tunnel ready, asking the RPC node through it';
     tick();
-    const rpc = rpcFor(chain, net);
+    const rpc = rpcFor(chain, net, 2); // two attempts, then a new tunnel: sooner than asking a silent one four times
     const s = await walletStatus(rpc, chain, who);
     log(JSON.stringify(s, null, 2));
     const rows = [['Network', `${chain} (chain id ${s.chainId})`], ['Block', s.block], [chain === 'bsc-testnet' ? 'tBNB' : 'BNB', s.native], ...Object.entries(s.tokens), ['Address', s.address]];
@@ -47,16 +53,25 @@ $('go').onclick = async () => {
     $('result').hidden = false;
     show('status', 'ok', `Success in ${elapsed()}, through the mixnet.`);
   } catch (e) {
-    log(`failed: ${e.message}`);
-    show('status', 'fail', `Failed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, '')}. Nothing was sent in clear. ${connected ? 'Try again, or reload the page for a new tunnel.' : 'Reload the page to try a new tunnel.'}`);
+    log(`failed: ${e.message ?? e}`);
+    // an answer from the node is final; anything else is the tunnel's fault
+    if (run < MAX_TUNNELS && navigator.onLine && (!connected || e instanceof MixRouteError)) {
+      log(`reloading the page for tunnel ${run + 1} of ${MAX_TUNNELS}; nothing was sent in clear`);
+      try {
+        sessionStorage.setItem(RESUME, JSON.stringify({ run: run + 1, started, chain, who, lines }));
+        location.reload();
+        return;
+      } catch { /* no session storage: report the failure instead */ }
+    }
+    show('status', 'fail', `Failed after ${elapsed()}: ${String(e.message ?? e).replace(/[\s.;]+$/, '')}. Nothing was sent in clear. ${connected ? 'Try again, or reload the page for a new tunnel.' : 'Reload the page to try a new tunnel.'}`);
   } finally {
     clearInterval(timer);
     busy(false);
   }
-};
+}
 
-const rpcFor = (chain, net) => createMixRpc({
-  endpoints: CHAINS[chain].endpoints, fetch: net.fetch,
+const rpcFor = (chain, net, attempts) => createMixRpc({
+  endpoints: CHAINS[chain].endpoints, fetch: net.fetch, attempts,
   onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? 'ok' : a.error} (${a.ms} ms)`),
 });
 
@@ -141,3 +156,16 @@ $('ip').onclick = async () => {
     show('source', 'fail', `IP comparison failed: ${e.message}. Reload the page to try a new tunnel.`);
   } finally { busy(false); }
 };
+
+// The buttons start disabled in the HTML: this script is several megabytes, and a click before
+// it has loaded would do nothing.
+for (const b of document.querySelectorAll('button')) b.disabled = false;
+show('status', 'idle', 'Ready. No tunnel yet.');
+let resume;
+try { resume = JSON.parse(sessionStorage.getItem(RESUME)); sessionStorage.removeItem(RESUME); } catch { /* start fresh */ }
+if (resume) {
+  $('chain').value = resume.chain;
+  $('addr').value = resume.who;
+  lines = resume.lines;
+  check(resume);
+}
