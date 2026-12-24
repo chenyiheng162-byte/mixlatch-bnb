@@ -1,0 +1,32 @@
+# Repeats the routing report on a GitHub-hosted runner, so anyone can read the source IPs,
+# latencies and refused bypass attempts in a public log. Reads only; no key, no transaction.
+# A silent Nym exit can fail a run; start it again for a new tunnel.
+name: routing-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run report
+        env:
+          N: 5
+          BUDGET_MS: 420000
+          SHOW_CLEAR_IP: 1
+      - run: npm run bypass | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: node scripts/routing-summary.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: routing-measurements
+          path: docs/measurements.json

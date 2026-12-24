@@ -29,6 +29,7 @@ const flows = [
   ['BSC testnet eth_call (wallet status)', CHAINS['bsc-testnet'].endpoints[0], await statusCall('bsc-testnet')],
   ['BSC mainnet eth_call (wallet status)', CHAINS.bsc.endpoints[0], await statusCall('bsc')],
   ['opBNB eth_call (wallet status)', CHAINS.opbnb.endpoints[0], await statusCall('opbnb')],
+  ['BSC testnet eth_getTransactionCount (signing preflight)', CHAINS['bsc-testnet'].endpoints[0], post('eth_getTransactionCount', [who, 'pending'])],
   ['BSC testnet eth_getTransactionReceipt', CHAINS['bsc-testnet'].endpoints[0], post('eth_getTransactionReceipt', [relayed])],
 ];
 const timed = async (f, u, o) => {
@@ -67,7 +68,8 @@ const guard = armGuard();
 phase = 'app';
 console.error('tunnel up', setupMs);
 
-const data = { at: new Date().toISOString(), node: process.version, setupMs, clearIp: '203.0.113.7 (documentation address; real value withheld)', sameIp: null, mixIp: null, flows: {}, wallet: null, bypass: [] };
+const data = { at: new Date().toISOString(), node: process.version, setupMs, // a home address is not for a public repository; CI runs set SHOW_CLEAR_IP to publish the runner's
+  clearIp: process.env.SHOW_CLEAR_IP ? clearIp : 'withheld', sameIp: null, mixIp: null, flows: {}, wallet: null, bypass: [] };
 const save = () => {
   mkdirSync('docs', { recursive: true });
   data.sockets = sockets;
