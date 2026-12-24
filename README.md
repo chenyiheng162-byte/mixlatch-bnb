@@ -105,7 +105,7 @@ node --import ./scripts/watch-probe.mjs examples/sign-and-relay.mjs --value 0.00
 
 ## Relay from the web page
 
-The demo has a box for a transaction you signed elsewhere (your wallet or a script). It relays it through the mixnet and waits for the block, and takes no private key. Before a tunnel is opened the bytes are parsed: only a signed transaction for chain 97 passes. Mainnet and other chains, legacy transactions without a chain id (replayable anywhere), unsigned transactions and anything that is not a transaction are refused and nothing is sent ([`test/relay.test.mjs`](test/relay.test.mjs)). `node scripts/web-relay.mjs <signed raw tx>` presses the button in headless Chrome. So far the box has been run with a replay of an already mined testnet transaction, not with a new one ([log](docs/web-relay-run.txt)).
+The demo has a box for a transaction you signed elsewhere (your wallet or a script). It relays it through the mixnet and waits for the block, and takes no private key. Before a tunnel is opened the bytes are parsed: only a signed transaction for chain 97 passes. Mainnet and other chains, legacy transactions without a chain id (replayable anywhere), unsigned transactions and anything that is not a transaction are refused and nothing is sent ([`test/relay.test.mjs`](test/relay.test.mjs)). `node scripts/web-relay.mjs <signed raw tx>` presses the button in headless Chrome. A new zero-value self-transfer was relayed from the box this way: [`0xc2f0ec83…0746`](https://testnet.bscscan.com/tx/0xc2f0ec830e3a4af047bb1bd261af6fc1d4c409559c4346d741c3fff39c6f0746), block 150357996, 27 s after the click ([log](docs/web-relay-run.txt)).
 
 ## BEP-20 balances through Multicall3
 
@@ -121,7 +121,7 @@ See [docs/ROUTING_REPORT.md](docs/ROUTING_REPORT.md): every outbound flow, the I
 
 ## Limits
 
-- Transaction relay has been run four times, all on BSC testnet with transfers of 0 or 0.00001 tBNB from one wallet to itself. It has not been run on mainnet or opBNB.
+- Transaction relay has been run five times, all on BSC testnet with transfers of 0 or 0.00001 tBNB from one wallet to itself. It has not been run on mainnet or opBNB.
 - Hides the network address only. Wallet addresses, calldata and transactions are still visible to the RPC node and on chain.
 - Repeated queries for the same address can be linked to each other regardless of IP.
 - If Node is told to use an HTTP proxy (`NODE_USE_ENV_PROXY` with `HTTPS_PROXY`), tunnel setup goes through that proxy, and the connection log shows the proxy instead of the Nym hosts.
