@@ -1,0 +1,12 @@
+[sign-and-relay] opening mixnet tunnel
+[sign-and-relay] tunnel up, clearnet guard armed
+[sign-and-relay] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: ok (13547 ms)
+[sign-and-relay] eth_gasPrice via mixnet bsc-testnet-dataseed.bnbchain.org: ok (16401 ms)
+[sign-and-relay] eth_getTransactionCount via mixnet bsc-testnet-dataseed.bnbchain.org: ok (16606 ms)
+[sign-and-relay] eth_getBalance via mixnet bsc-testnet-dataseed.bnbchain.org: ok (20018 ms)
+[sign-and-relay] signed locally: 0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b, nonce 1
+[sign-and-relay] eth_sendRawTransaction via mixnet bsc-testnet-dataseed.bnbchain.org: ok (3210 ms)
+[sign-and-relay] accepted by the node, waiting for a block
+[sign-and-relay] eth_getTransactionReceipt via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1556 ms)
+{"chain":"bsc-testnet","hash":"0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b","block":150327072,"success":true,"gasUsed":21000,"relayed":true}
+[sign-and-relay] blocked clearnet attempts: 0

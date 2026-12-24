@@ -1,0 +1,6 @@
+[mixlatch] opening mixnet tunnel
+[mixlatch] tunnel up, clearnet guard armed
+[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (26636 ms)
+[mixlatch] poll 1: ok, block 141200324 (26954 ms; 1/1 polls ok, clearnet attempts blocked: 0)
+{"chain":"bsc","chainId":56,"address":"0x000000000000000000000000000000000000dEaD","block":141200324,"native":"18150216.110327703554797007","tokens":{"USDT":"315653.105388897293597562","USDC":"2058.680293075088474088"}}
+[mixlatch] blocked clearnet attempts: 0

@@ -21,7 +21,7 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 - BSC (chain 56), BSC testnet (97) and opBNB (204), with the chain id checked on every wallet read.
 - The official BNB Chain dataseed RPC nodes first, other public nodes as failover.
 - Multicall3 to read block, BNB and BEP-20 balances (USDT and USDC on BSC) in one mixnet round trip.
-- Signed-transaction relay and receipt polling, run once on BSC testnet.
+- Signed-transaction relay and receipt polling on BSC testnet, including local signing from a nonce read through the mixnet.
 
 Mixlatch deploys no contract of its own: it protects the network path, not on-chain data.
 
@@ -82,7 +82,7 @@ The first request through a new tunnel can take longer than viem's default 10 s 
 
 `watch` ran for 34 minutes on BSC testnet with its gateway connection cut on purpose after 8: 28 polls succeeded, the 2 after the cut failed, then it rebuilt the tunnel by itself and carried on, with no connection outside the Nym API and gateways. Recovery took about nine and a half minutes. [Details and raw log](docs/ROUTING_REPORT.md#watch-run-and-a-cut-gateway).
 
-## Relay, measured once on testnet
+## Relay of a pre-signed transaction, on testnet
 
 A signed BSC testnet transaction went out through the mixnet and was mined: [`0x7655da0f…fe0c`](https://testnet.bscscan.com/tx/0x7655da0fea3081d4deb0769a78097b72dcb74440730bd2edac1c0f6584affe0c), block 150197474. The node's reply took 9.3 s and the receipt was in hand 14.5 s after the send started, both over the mixnet and not counting tunnel setup. Details and what did not go through the mixnet: [routing report](docs/ROUTING_REPORT.md#transaction-relay-on-bsc-testnet).
 
@@ -94,7 +94,20 @@ The project was renamed on 2026-12-23; `docs/broadcast-run.txt` and `docs/watch-
 
 The relay above signed with a nonce typed by hand. [`examples/sign-and-relay.mjs`](examples/sign-and-relay.mjs) does the whole job in one process: after tunnel setup, the nonce, gas price and balance reads, the relay and the receipt polling all use the mixnet, and the private key is used only for signing on your machine. It signs for chain 97 only and signs nothing if the node reports another chain, a fee above 0.0005 tBNB or too little balance. If the relay is not confirmed, for example because the replies were lost, it prints the signed transaction so you can relay the same one again instead of signing a second.
 
-Its tests run against a simulated node ([`test/sign-and-relay.test.mjs`](test/sign-and-relay.test.mjs)). On the live testnet only the reads have been run: with an empty wallet, all four answered through the mixnet in 9 to 16 s and it stopped before signing, as it should ([log](docs/sign-reads-run.txt)). The full run with a funded wallet has not been made yet.
+It has been run end to end on BSC testnet with a funded throwaway wallet: a 0-value self-transfer, [`0x316f3fdb…348b`](https://testnet.bscscan.com/tx/0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b), mined in block 150327072 (2026-12-24) with status success. The four reads before signing took 14 to 20 s each, the relay reply 3.2 s and the receipt request 1.6 s, all through the mixnet; the guard refused no clearnet connection ([log](docs/sign-relay-run.txt)). Its tests run against a simulated node ([`test/sign-and-relay.test.mjs`](test/sign-and-relay.test.mjs)). To run it again:
+
+```sh
+node scripts/testnet-tx.mjs new          # prints the test address; fund it with tBNB
+node examples/sign-and-relay.mjs
+```
+
+## BEP-20 balances through Multicall3
+
+On BSC mainnet (read only), one `eth_call` to Multicall3 through the mixnet returned the chain id, block 141200324 and the BNB, USDT and USDC balances of the public burn address, in 27 s on the first request of a new tunnel ([log](docs/bep20-read-run.txt)):
+
+```sh
+node bin/mixlatch.mjs status bsc 0x000000000000000000000000000000000000dEaD
+```
 
 ## Routing and measurements
 
@@ -102,7 +115,7 @@ See [docs/ROUTING_REPORT.md](docs/ROUTING_REPORT.md): every outbound flow, the I
 
 ## Limits
 
-- Transaction relay has been run once, on BSC testnet with a 0-value transfer. It has not been run on mainnet or opBNB.
+- Transaction relay has been run twice, on BSC testnet with 0-value transfers. It has not been run on mainnet or opBNB.
 - Hides the network address only. Wallet addresses, calldata and transactions are still visible to the RPC node and on chain.
 - Repeated queries for the same address can be linked to each other regardless of IP.
 - Unix domain socket and named pipe connections are not blocked by the Node guard.

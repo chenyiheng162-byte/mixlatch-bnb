@@ -128,4 +128,25 @@ Both times start after the tunnel was already up; tunnel setup is not included. 
 
 What did **not** go through the mixnet: the test wallet was funded with 0.0002 tBNB by an ordinary direct transaction ([`0xe716b636…`](https://testnet.bscscan.com/tx/0xe716b636495a86fafaaa8d9b8e86a591a7e71d49b1c301f838ba8256cafdd790)), which also links the two test wallets on chain, and after the run we looked the transaction up with a direct RPC query to confirm it independently. The Node run above did not record TCP sockets; the socket table earlier in this report comes from the measurement run, which only reads.
 
-[`examples/sign-and-relay.mjs`](../examples/sign-and-relay.mjs) closes the typed-nonce gap: it reads the nonce, gas price and balance through the mixnet before signing. So far only those reads have been run live, with an empty wallet: four of four answered through the mixnet in 9 to 16 s, no clearnet attempt, and it stopped before signing because the balance was 0 ([sign-reads-run.txt](sign-reads-run.txt)). The signing and relay steps of the example are covered by offline tests.
+## Sign and relay in one run
+
+[`examples/sign-and-relay.mjs`](../examples/sign-and-relay.mjs) closes the typed-nonce gap: it reads the chain id, nonce, gas price and balance through the mixnet, signs on the machine, relays the transaction and polls for the receipt, all in one process. Run on 2026-12-24 with `node examples/sign-and-relay.mjs`, one run, first tunnel ([sign-relay-run.txt](sign-relay-run.txt)).
+
+| Item | Value |
+|---|---|
+| Transaction (0 tBNB to itself, nonce 1) | [`0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b`](https://testnet.bscscan.com/tx/0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b) |
+| Block | 150327072 (2026-12-24T10:25:02Z), status success, 21000 gas |
+| `eth_chainId`, `eth_gasPrice`, `eth_getTransactionCount`, `eth_getBalance` (sent side by side) | 13547, 16401, 16606, 20018 ms |
+| `eth_sendRawTransaction` reply | 3210 ms |
+| `eth_getTransactionReceipt`, one request | 1556 ms |
+| RPC host | bsc-testnet-dataseed.bnbchain.org |
+| Entry gateway in this run | nym-exit-quwi.bwnym.xyz:9001 |
+| Clearnet connections refused by the guard | 0 |
+
+What did **not** go through the mixnet: before the run, the wallet's balance and nonce were looked up with a direct query, and afterwards the transaction was confirmed with a direct query to a second public node (bsc-testnet-rpc.publicnode.com). TCP sockets were not recorded in this run.
+
+An earlier run with an empty wallet stopped before signing, as it should ([sign-reads-run.txt](sign-reads-run.txt)).
+
+## BEP-20 read through Multicall3
+
+`node bin/mixlatch.mjs status bsc 0x000000000000000000000000000000000000dEaD` on 2026-12-24 (BSC mainnet, read only): one `eth_call` to Multicall3 through the mixnet returned chain id 56, block 141200324 and the BNB, USDT and USDC balances in 26636 ms, the first request of its tunnel; no clearnet attempt ([bep20-read-run.txt](bep20-read-run.txt)).
