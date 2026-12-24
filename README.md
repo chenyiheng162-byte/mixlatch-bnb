@@ -60,7 +60,7 @@ npm run report -- --rounds 3             # 20 requests per flow on each of 3+ tu
 node scripts/latency-summary.mjs         # median, p95 and success rate from those raw files
 ```
 
-In our runs a tunnel that opened usually took 8 to 15 seconds (one took over 100) and repeats usually 1 to 4 seconds, with a slow tail (p95 up to 15 s over three tunnels on a busy machine). Opening can fail: in the last measurement session 8 of 11 tunnels did not open, and with some exit nodes requests time out ([latency](docs/ROUTING_REPORT.md#latency-milliseconds)). This suits wallet monitoring and broadcasting, not trading.
+In the last measurements a tunnel that opened took 8 to 28 seconds. After that most requests took 1 to 4 seconds, with a slow tail (p95 up to 16 s over six tunnels from one busy machine). Opening can fail: 8 of 14 tunnels did not open, all of them in the first hour, and an exit can go silent later, as one of the six did ([latency](docs/ROUTING_REPORT.md#latency-milliseconds)). This suits wallet monitoring and broadcasting, not trading.
 
 When a tunnel dies, `status`, `broadcast` and the signing example (only before it has signed) start again in a new process with a new tunnel (up to 3, or `MIXLATCH_TUNNELS`), and `watch` keeps doing so. A silent exit can take a few minutes to be given up on. The web demo reloads the page for a new tunnel, also up to 3 in all; when it was relaying, it sends the same signed bytes again, which cannot pay twice. `serve` needs a restart.
 

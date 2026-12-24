@@ -28,11 +28,14 @@ if (ROUNDS) {
   const batch = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '');
   const dir = process.env.LATENCY_DIR ?? 'docs/latency';
   const exits = new Set();
+  // Node's proxy variables would put a local proxy in the path and hide the real hosts in the
+  // connection log, so rounds always run without them.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(https?|all|no)_proxy$|^NODE_USE_ENV_PROXY$/i.test(k)));
   for (let i = 1; i <= ROUNDS || (exits.size < ROUNDS && i <= ROUNDS + 4); i++) {
     const out = join(dir, `${batch}-r${i}.json`);
     const at = new Date().toISOString();
     console.error(`round ${i}: new tunnel -> ${out}`);
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, ROUNDS: '', N: String(N), BUDGET_MS: String(BUDGET), OUT: out }, stdio: 'inherit' });
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...env, ROUNDS: '', N: String(N), BUDGET_MS: String(BUDGET), OUT: out }, stdio: 'inherit' });
     const kill = setTimeout(() => child.kill('SIGKILL'), BUDGET + 240_000);
     const [code, signal] = await once(child, 'exit');
     clearTimeout(kill);
