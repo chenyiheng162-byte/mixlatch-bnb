@@ -67,11 +67,19 @@ To see both addresses unmasked: the web demo's "Compare source IP" button shows 
 | spawnSync saved before arming | reached | reached |
 | socket opened before arming | reached | reached |
 
-The guard stopped 14 of 17. The last three rows are what an in-process guard does not catch: Unix sockets are left open on purpose (they stay on the machine, though a local proxy behind one would not), and the other two used something obtained before the guard existed. Code that reaches into Node internals is not tested. There is no operating-system isolation mode and no packet capture.
+The guard stopped 14 of 17. The last three rows are what an in-process guard does not catch: Unix sockets are left open on purpose (they stay on the machine, though a local proxy behind one would not), and the other two used something obtained before the guard existed. Code that reaches into Node internals is not tested. There is no packet capture. For isolation by the operating system see [below](#a-container-with-no-network).
 
 - The measurement run also tries `fetch`, a raw socket, `dns.lookup` and `node:https` with the tunnel up: all four were refused (`blocked` in [measurements.json](measurements.json)).
 - Browser demo: a direct `fetch` to the BSC testnet RPC is refused by the Content-Security-Policy ("Try a clearnet bypass" button).
 - Unit tests also cover named imports of the DNS functions and native addons (`npm test`).
+
+### A container with no network
+
+`node scripts/bypass-container.mjs` makes the same 17 attempts, without the Node guard, from two Docker containers: an ordinary one as control group, and one started with `--network none` that shares only the directory of the `mixlatch serve` socket. The listeners are outside, on the host. It then makes one RPC request from the closed container through that socket, to show the way out still works; the RPC behind it is a stand-in, so no tunnel is needed. The script fails if any control attempt does not get out, or any closed one does.
+
+It runs on every push in the [container-check workflow](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/workflows/container-check.yml), which prints the table in its summary. Started by hand, the workflow also lets a viem client in a closed container read BSC testnet through the real mixnet, then stops the tunnel and expects the same client to fail.
+
+What this does not cover: a container escape, and anything the agent encodes into the RPC requests themselves.
 
 ## Latency (milliseconds)
 
@@ -145,6 +153,16 @@ How to read it:
 - Local RPC: an ordinary viem client made 11 kinds of read through `mixlatch serve`, all answered, no clearnet attempt ([serve-run.txt](serve-run.txt)). The first took 6255 ms. `eth_getLogs` took 11756 ms: the official node answered "limit exceeded" and the next endpoint served it.
 - Command line: see [cli-run.txt](cli-run.txt).
 - Browser: the same check in the web demo returned chain id 97, block 150240520; the RPC call took 15907 ms after tunnel setup, and the page reported success 35 s after the click. Several earlier attempts that afternoon failed, either opening the tunnel or on the first request (`operation timed out`), on a machine with a load average above 50 and at times above 150; load and exit quality were not separated. Nothing was sent in clear.
+
+## The official MCP server
+
+`scripts/mcp-check.mjs` started `@bnb-chain/mcp` 1.6.0 from npm, unmodified, through `examples/bnb-mcp.mjs` and called its tools over MCP. Of three runs in a row from one busy home machine on 2026-12-24, two passed every check and one failed: its exit went silent after the first answers, and the server reported errors instead of data ([raw results](mcp/), run 2; the runs differ only in the wording of one check). In the recorded run ([run 3](mcp/3.json)):
+
+- the hash of BSC block 90000000, the USDT symbol and the BSC testnet chain id equal what a separate clearnet client got;
+- a question about Ethereum was refused, because that RPC is not a BNB Chain address;
+- the only remote address the operating system listed for the server process was `89.58.44.114:9001`, the entry gateway.
+
+It is slow: 13 to 28 s per tool call, since one call can need several requests. An exit can also open a tunnel and then answer nothing, which happened in an earlier try; the example now asks one question first and changes tunnel if there is no answer. A tunnel that dies later is not replaced: calls fail and the server has to be restarted.
 
 ## Watch run and a cut gateway
 

@@ -1,0 +1,73 @@
+{
+ "at": "2026-12-24T18:56:51.359Z",
+ "node": "v26.15.1",
+ "platform": "darwin",
+ "serverSha256": "e0ca9501a96619e42ad88f30c49768d18782e262cf0f53ec5254f9ad3d02e861",
+ "checks": {
+  "block hash equals the clearnet client's": true,
+  "token symbol equals the clearnet client's": false,
+  "testnet chain id equals the clearnet client's": false,
+  "a non-BNB RPC address is refused": true,
+  "every RPC call is logged as sent via the mixnet": true
+ },
+ "calls": [
+  {
+   "tool": "get_block_by_number",
+   "args": {
+    "blockNumber": "90000000",
+    "network": "bsc"
+   },
+   "ms": 18914,
+   "isError": false,
+   "text": "{\n  \"number\": \"90000000\",\n  \"hash\": \"0x9a15270db55a69373d433300940e47c0628529125126c0de551649b8e11d48df\",\n  \"timestamp\": \"1775049329\",\n  \"gasUsed\": \"14300291\",\n  \"gasLimit\": \"55000000\",\n  \"transactionCount\": 104,\n  \"transactionHashes\": [\n    \"0x140f0179c1a49babff8fceac68e5cd3399b292e8ce3698b00006d6b"
+  },
+  {
+   "tool": "get_erc20_token_info",
+   "args": {
+    "tokenAddress": "0x55d398326f99059fF775485246999027B3197955",
+    "network": "bsc"
+   },
+   "ms": 199957,
+   "isError": false,
+   "text": "Error fetching ERC20 token info: Missing or invalid parameters.\nDouble check you have provided the correct parameters.\n\nURL: https://bsc-dataseed.binance.org\nRequest body: {\"method\":\"eth_call\",\"params\":[{\"data\":\"0x18160ddd\",\"to\":\"0x55d398326f99059fF775485246999027B3197955\"},\"latest\"]}\n \nRaw Call Arg"
+  },
+  {
+   "tool": "get_chain_info",
+   "args": {
+    "network": "bsc-testnet"
+   },
+   "ms": 246485,
+   "isError": false,
+   "text": "Error fetching chain info: Missing or invalid parameters.\nDouble check you have provided the correct parameters.\n\nURL: https://data-seed-prebsc-1-s1.binance.org:8545\nRequest body: {\"method\":\"eth_chainId\"}\n\nDetails: eth_chainId: 4 mixnet attempts failed; nothing was sent in clear\nVersion: viem@2.27.2"
+  },
+  {
+   "tool": "get_chain_info",
+   "args": {
+    "network": "ethereum"
+   },
+   "ms": 4114,
+   "isError": false,
+   "text": "Error fetching chain info: HTTP request failed.\n\nURL: https://eth.llamarpc.com\nRequest body: {\"method\":\"eth_chainId\"}\n\nDetails: mixlatch: refused POST to eth.llamarpc.com, not a known BNB Chain RPC\nVersion: viem@2.27.2"
+  }
+ ],
+ "remoteAddressesHeldByTheServer": [
+  "217.118.194.68:9001"
+ ],
+ "log": [
+  "[mixlatch] opening mixnet tunnel",
+  "[mixlatch] tunnel up, clearnet guard armed, starting the server",
+  "[mixlatch] eth_getBlockByNumber via mixnet bsc-dataseed.bnbchain.org: ok (17656 ms)",
+  "[mixlatch] eth_getCode via mixnet bsc-dataseed.bnbchain.org: ok (8972 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (6952 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (61461 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (61462 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: timeout (62603 ms)",
+  "[mixlatch] eth_call via mixnet bsc-rpc.publicnode.com: timeout (63766 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed1.defibit.io: timeout (60894 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: hyper error: operation was canceled (314 ms)",
+  "[mixlatch] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: timeout (62027 ms)",
+  "[mixlatch] eth_chainId via mixnet bsc-testnet-rpc.publicnode.com: timeout (61685 ms)",
+  "[mixlatch] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: timeout (61015 ms)",
+  "[mixlatch] eth_chainId via mixnet bsc-testnet-rpc.publicnode.com: timeout (60702 ms)"
+ ]
+}

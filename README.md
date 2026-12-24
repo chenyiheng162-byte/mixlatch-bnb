@@ -12,7 +12,7 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 |---|---|
 | Every outbound flow listed as mixnet or clearnet, with each exception explained | [Outbound flows](docs/ROUTING_REPORT.md#outbound-flows) |
 | Source IP with and without the mixnet | Web demo, "Compare source IP" button; [report](docs/ROUTING_REPORT.md#source-ip); [routing-check workflow](.github/workflows/routing-check.yml) |
-| Detection or prevention of an accidental bypass | `npm run bypass` (offline); [bypass table](docs/ROUTING_REPORT.md#accidental-bypass); web demo, "Try a clearnet bypass" |
+| Detection or prevention of an accidental bypass | `npm run bypass` (offline); [bypass table](docs/ROUTING_REPORT.md#accidental-bypass); [closed container](docs/ROUTING_REPORT.md#a-container-with-no-network); web demo, "Try a clearnet bypass" |
 | Latency of at least three flows with and without the mixnet | [Latency](docs/ROUTING_REPORT.md#latency-milliseconds): several tunnels and exits, raw samples in [`docs/latency/`](docs/latency/), tables recomputed by `node scripts/latency-summary.mjs` |
 | Working end to end on BNB Chain | Web demo (read a wallet, relay a signed testnet transaction); [`status`, `serve` and relay logs](docs/ROUTING_REPORT.md#end-to-end-on-bnb-chain) |
 
@@ -22,6 +22,8 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 - The official BNB Chain dataseed RPC nodes first, other public nodes as failover.
 - Multicall3 to read block, BNB and BEP-20 balances (USDT and USDC on BSC) in one mixnet round trip.
 - Signed-transaction relay and receipt polling on BSC testnet, including local signing from a nonce read through the mixnet.
+
+- The official [BNB Chain MCP server](https://github.com/bnb-chain/bnbchain-mcp), unmodified, reading BSC and BSC testnet through the mixnet.
 
 Mixlatch deploys no contract of its own: it protects the network path, not on-chain data.
 
@@ -34,6 +36,8 @@ Mixlatch deploys no contract of its own: it protects the network path, not on-ch
 | Local RPC | `src/serve.mjs` | JSON-RPC on `127.0.0.1` for tools that take an RPC URL. Read methods and signed-transaction relay only; refuses signing methods, browser requests and foreign `Host` headers. |
 | Browser demo | `web/index.html` | A wallet check through the mixnet under a Content-Security-Policy that leaves the RPC hosts out of `connect-src`, a source IP comparison, and a box that relays a signed BSC testnet transaction. |
 | BNB calls | `src/bnb.mjs` | Block, BNB balance and token balances in one Multicall3 call; relay of an already signed transaction and waiting for its receipt. |
+| MCP example | `examples/bnb-mcp.mjs`, `src/mcp.mjs` | Runs the unmodified official BNB Chain MCP server with its RPC calls sent through the mixnet. |
+| Closed container | `examples/inside.mjs` | Gives an agent in a container without a network one way out: the Unix socket of `mixlatch serve`. |
 | Signing example | `examples/sign-and-relay.mjs` | Reads nonce, gas price and balance through the mixnet, signs a BSC testnet transfer on your machine, relays it and waits for the block. |
 | Agent | `bin/mixlatch.mjs` | `status`, `watch`, `broadcast` and `serve` on BSC, BSC testnet and opBNB. `watch` retries, and opens a new tunnel in a new process when the old one stops working. |
 
@@ -78,7 +82,32 @@ const rpc = createMixRpc({ endpoints: CHAINS.bsc.endpoints, fetch: net.fetch });
 const client = createPublicClient({ transport: custom(rpc) });
 ```
 
-The first request through a new tunnel can take longer than viem's default 10 s HTTP timeout, so raise it when using the local URL: `http(url, { timeout: 300_000 })`. [`scripts/rpc-check.mjs`](scripts/rpc-check.mjs) is a plain viem client that made 11 kinds of read through `serve` on BSC testnet ([log](docs/serve-run.txt)). `cast`, wallets and MCP servers have not been tried. The official BSC nodes decline `eth_getLogs`, so that call moves on to the next endpoint.
+The first request through a new tunnel can take longer than viem's default 10 s HTTP timeout, so raise it when using the local URL: `http(url, { timeout: 300_000 })`. [`scripts/rpc-check.mjs`](scripts/rpc-check.mjs) is a plain viem client that made 11 kinds of read through `serve` on BSC testnet ([log](docs/serve-run.txt)). `cast` and wallets have not been tried. The official BSC nodes decline `eth_getLogs`, so that call moves on to the next endpoint.
+
+## Give an AI agent the official BNB Chain MCP server, over the mixnet
+
+The server has its RPC addresses built in, so it cannot be pointed at `mixlatch serve`. The example loads it, unmodified, after the tunnel is up and the guard is armed, and answers its calls to the BSC, BSC testnet and opBNB nodes through the mixnet. Every other address is refused, including the other chains the server knows.
+
+```sh
+npm i --no-save @bnb-chain/mcp@1.6.0
+node examples/bnb-mcp.mjs node_modules/@bnb-chain/mcp/dist/index.js   # the command to put in your MCP client
+node scripts/mcp-check.mjs                                            # asks it over MCP, compares with clearnet
+```
+
+Do not set `PRIVATE_KEY` unless you want the agent to be able to sign: that is the server's own feature and Mixlatch does not restrict it. Opening a tunnel can take longer than some MCP clients wait for a server to start. [What was checked](docs/ROUTING_REPORT.md#the-official-mcp-server).
+
+## Close the agent in a container
+
+The Node guard works inside one process and has known gaps. For an agent you do not trust, let the operating system do it: `serve` runs outside on a Unix socket, the agent runs in a container with `--network none`, and the socket is the only thing they share.
+
+```sh
+DIR=$(mktemp -d)
+node bin/mixlatch.mjs serve bsc-testnet "$DIR/rpc.sock"      # outside; leave it running
+docker run --rm --network none -v "$DIR:$DIR" -v "$PWD:$PWD:ro" -w "$PWD" node:24 \
+  node examples/inside.mjs "$DIR/rpc.sock" node scripts/rpc-check.mjs   # inside, RPC at 127.0.0.1:8545
+```
+
+The [container-check workflow](.github/workflows/container-check.yml) repeats all 17 bypass attempts this way on Linux, next to an ordinary container as control ([report](docs/ROUTING_REPORT.md#a-container-with-no-network)). An agent that also needs an LLM API has to be given that route separately; this setup blocks it.
 
 ## Watch run
 

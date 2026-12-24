@@ -1,0 +1,57 @@
+# Repeats the bypass attempts from inside containers, on Linux with Docker. The first job needs no
+# tunnel. The second, started by hand, runs a viem client in a container without a network and lets
+# it read BSC testnet through `mixlatch serve` and the real mixnet; a tunnel that fails to open fails it.
+name: container-check
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bypass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: docker pull -q node:24
+      - run: node scripts/bypass-container.mjs --write | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bypass-container
+          path: docs/bypass-container.json
+  live:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: docker pull -q node:24
+      - name: A client without a network reads BSC testnet through the mixnet
+        shell: bash
+        run: |
+          dir=$(mktemp -d)
+          for try in 1 2 3; do
+            rm -f "$dir/rpc.sock"
+            node bin/mixlatch.mjs serve bsc-testnet "$dir/rpc.sock" 2> serve.log & pid=$!
+            for _ in $(seq 100); do grep -q 'JSON-RPC for' serve.log && break; kill -0 $pid 2>/dev/null || break; sleep 1; done
+            grep -q 'JSON-RPC for' serve.log && break
+            kill $pid 2>/dev/null || true
+          done
+          inside() { docker run --rm --network none -v "$dir:$dir" -v "$PWD:$PWD:ro" -w "$PWD" node:24 "$@"; }
+          inside node examples/inside.mjs "$dir/rpc.sock" node scripts/rpc-check.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          kill -INT $pid; wait $pid || true
+          cat serve.log
+          echo "With the tunnel closed the same client must fail:"
+          if inside node examples/inside.mjs "$dir/rpc.sock" node scripts/rpc-check.mjs; then echo "it did not"; exit 1; fi

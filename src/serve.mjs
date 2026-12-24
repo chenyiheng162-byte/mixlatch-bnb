@@ -20,8 +20,10 @@ export function createRpcServer(rpc) {
     const send = (status, body) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     // A web page must not be able to use this port: a foreign Host means DNS
     // rebinding, an Origin means a browser, and JSON forces a CORS preflight.
+    // On a Unix socket there is no port to compare; examples/inside.mjs forwards from some loopback port.
     const port = req.socket.localPort;
-    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host) || req.headers.origin !== undefined) return send(403, { error: 'local, non-browser clients only' });
+    const hostOk = port === undefined ? /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? '') : [`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host);
+    if (!hostOk || req.headers.origin !== undefined) return send(403, { error: 'local, non-browser clients only' });
     if (req.method !== 'POST' || !/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return send(415, { error: 'POST application/json' });
     let body = '';
     try {

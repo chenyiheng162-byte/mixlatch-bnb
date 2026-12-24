@@ -1,0 +1,68 @@
+{
+ "at": "2026-12-24T18:58:46.717Z",
+ "node": "v26.15.1",
+ "platform": "darwin",
+ "serverSha256": "e0ca9501a96619e42ad88f30c49768d18782e262cf0f53ec5254f9ad3d02e861",
+ "checks": {
+  "block hash equals the clearnet client's": true,
+  "token symbol equals the clearnet client's": true,
+  "testnet chain id equals the clearnet client's": true,
+  "a non-BNB RPC address is refused": true,
+  "RPC calls show up in the log as sent via the mixnet": true
+ },
+ "calls": [
+  {
+   "tool": "get_block_by_number",
+   "args": {
+    "blockNumber": "90000000",
+    "network": "bsc"
+   },
+   "ms": 13459,
+   "isError": false,
+   "text": "{\n  \"number\": \"90000000\",\n  \"hash\": \"0x9a15270db55a69373d433300940e47c0628529125126c0de551649b8e11d48df\",\n  \"timestamp\": \"1775049329\",\n  \"gasUsed\": \"14300291\",\n  \"gasLimit\": \"55000000\",\n  \"transactionCount\": 104,\n  \"transactionHashes\": [\n    \"0x140f0179c1a49babff8fceac68e5cd3399b292e8ce3698b00006d6b"
+  },
+  {
+   "tool": "get_erc20_token_info",
+   "args": {
+    "tokenAddress": "0x55d398326f99059fF775485246999027B3197955",
+    "network": "bsc"
+   },
+   "ms": 28027,
+   "isError": false,
+   "text": "{\n  \"name\": \"Tether USD\",\n  \"symbol\": \"USDT\",\n  \"decimals\": 18,\n  \"totalSupply\": \"9184991531505759754115733464\",\n  \"formattedTotalSupply\": \"9184991531.505759754115733464\"\n}"
+  },
+  {
+   "tool": "get_chain_info",
+   "args": {
+    "network": "bsc-testnet"
+   },
+   "ms": 19582,
+   "isError": false,
+   "text": "{\n  \"network\": \"bsc-testnet\",\n  \"chainId\": 97,\n  \"blockNumber\": \"150395429\",\n  \"rpcUrl\": \"https://data-seed-prebsc-1-s1.binance.org:8545\"\n}"
+  },
+  {
+   "tool": "get_chain_info",
+   "args": {
+    "network": "ethereum"
+   },
+   "ms": 2833,
+   "isError": false,
+   "text": "Error fetching chain info: HTTP request failed.\n\nURL: https://eth.llamarpc.com\nRequest body: {\"method\":\"eth_chainId\"}\n\nDetails: mixlatch: refused POST to eth.llamarpc.com, not a known BNB Chain RPC\nVersion: viem@2.27.2"
+  }
+ ],
+ "remoteAddressesHeldByTheServer": [
+  "89.58.44.114:9001"
+ ],
+ "log": [
+  "[mixlatch] opening mixnet tunnel",
+  "[mixlatch] tunnel up, clearnet guard armed, starting the server",
+  "[mixlatch] eth_getBlockByNumber via mixnet bsc-dataseed.bnbchain.org: ok (12807 ms)",
+  "[mixlatch] eth_getCode via mixnet bsc-dataseed.bnbchain.org: ok (6452 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (3417 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (10864 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (11542 ms)",
+  "[mixlatch] eth_call via mixnet bsc-dataseed.bnbchain.org: ok (20417 ms)",
+  "[mixlatch] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: ok (17229 ms)",
+  "[mixlatch] eth_blockNumber via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1603 ms)"
+ ]
+}

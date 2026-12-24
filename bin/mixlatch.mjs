@@ -11,13 +11,14 @@ import { CHAINS, walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs'
 
 const [cmd, chain = 'bsc-testnet', arg] = process.argv.slice(2);
 const usage = () => {
-  console.error('usage: mixlatch status|watch <bsc|bsc-testnet|opbnb> <address>\n       mixlatch broadcast <chain> <signed raw tx>\n       mixlatch serve <chain> [port, default 8545]');
+  console.error('usage: mixlatch status|watch <bsc|bsc-testnet|opbnb> <address>\n       mixlatch broadcast <chain> <signed raw tx>\n       mixlatch serve <chain> [port, default 8545, or the path of a Unix socket]');
   process.exit(2);
 };
 if (!['status', 'watch', 'broadcast', 'serve'].includes(cmd) || !Object.hasOwn(CHAINS, chain) || (!arg && cmd !== 'serve')) usage();
 if (cmd === 'status' || cmd === 'watch') { try { getAddress(arg); } catch { usage(); } }
+const socketPath = cmd === 'serve' && arg?.includes('/') ? arg : undefined;
 const port = Number(arg ?? 8545);
-if (cmd === 'serve' && !(Number.isInteger(port) && port > 0 && port < 65536)) usage();
+if (cmd === 'serve' && !socketPath && !(Number.isInteger(port) && port > 0 && port < 65536)) usage();
 
 const say = (s) => console.error(`[mixlatch] ${cmd === 'watch' ? `${new Date().toISOString()} ` : ''}${s}`);
 
@@ -46,7 +47,7 @@ catch (e) {
 let server;
 if (cmd === 'serve') {
   server = createRpcServer({ request: (call) => rpc.request(call) });
-  server.listen(port, '127.0.0.1');
+  if (socketPath) server.listen(socketPath); else server.listen(port, '127.0.0.1');
   try { await once(server, 'listening'); } catch (e) { say(e.message); process.exit(1); }
 }
 const guard = armGuard();
@@ -60,7 +61,7 @@ const rpc = createMixRpc({
 
 try {
   if (cmd === 'serve') {
-    say(`JSON-RPC for ${chain} on http://127.0.0.1:${port} (Ctrl-C to stop)`);
+    say(`JSON-RPC for ${chain} on ${socketPath ?? `http://127.0.0.1:${port}`} (Ctrl-C to stop)`);
     process.on('SIGINT', () => { say(`blocked clearnet attempts: ${guard.blocked.length}`); process.exit(0); });
     await once(server, 'close');
   } else if (cmd === 'broadcast') {
