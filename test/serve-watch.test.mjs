@@ -102,3 +102,9 @@ test('supervisor starts again only when asked to rebuild', async () => {
   assert.equal(await supervise(async () => codes.shift(), { sleep: async (ms) => waits.push(ms) }), 1);
   assert.deepEqual(waits, [10_000, 20_000]);
 });
+
+test('a one-shot command gives up after its share of dead tunnels', async () => {
+  let runs = 0;
+  assert.equal(await supervise(async () => { runs++; return EXIT_REBUILD; }, { maxRuns: 3, sleep: async () => {} }), 1);
+  assert.equal(runs, 3);
+});

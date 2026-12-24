@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { getAddress } from 'viem';
@@ -7,7 +6,7 @@ import { openMixnet } from '../src/mixnet.mjs';
 import { armGuard } from '../src/guard.mjs';
 import { createMixRpc } from '../src/transport.mjs';
 import { createRpcServer } from '../src/serve.mjs';
-import { watchLoop, supervise, EXIT_REBUILD } from '../src/watch.mjs';
+import { watchLoop, inWorkers, EXIT_REBUILD } from '../src/watch.mjs';
 import { CHAINS, walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs';
 
 const [cmd, chain = 'bsc-testnet', arg] = process.argv.slice(2);
@@ -22,18 +21,17 @@ if (cmd === 'serve' && !(Number.isInteger(port) && port > 0 && port < 65536)) us
 
 const say = (s) => console.error(`[mixlatch] ${cmd === 'watch' ? `${new Date().toISOString()} ` : ''}${s}`);
 
-// `watch` runs in a child process so that a dead tunnel can be replaced by a new one.
-if (cmd === 'watch' && !process.env.MIXLATCH_WORKER) {
-  let child;
-  let stopping = false;
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopping = true; if (!child?.kill(signal)) process.exit(0); });
-  process.exit(await supervise(async () => {
-    child = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, MIXLATCH_WORKER: '1' } });
-    const [code] = await once(child, 'exit');
-    child = undefined;
-    if (stopping) return 0;
-    return code ?? EXIT_REBUILD; // killed by a crash signal: start again
-  }, { onRestart: (ms) => say(`rebuilding the tunnel in ${ms / 1000} s; nothing is sent meanwhile`) }));
+// Every command but `serve` runs in a child process, so that a dead tunnel can be replaced
+// by a new one. `watch` does that for ever; `status` and `broadcast` are safe to repeat
+// (a signed transaction has one hash) and get a few tunnels.
+const worker = Boolean(process.env.MIXLATCH_WORKER);
+if (cmd !== 'serve' && !worker) {
+  const code = await inWorkers(fileURLToPath(import.meta.url), {
+    maxRuns: cmd === 'watch' ? Infinity : Number(process.env.MIXLATCH_TUNNELS) || 3,
+    onRestart: (ms) => say(`rebuilding the tunnel in ${ms / 1000} s; nothing is sent meanwhile`),
+  });
+  if (code && cmd === 'broadcast') say('not confirmed; it may still have been sent. It is safe to run the same command again.');
+  process.exit(code);
 }
 
 say('opening mixnet tunnel');
@@ -41,7 +39,7 @@ let net;
 try { net = await openMixnet(); }
 catch (e) {
   say(`tunnel failed: ${e.message ?? e}`);
-  process.exit(cmd === 'watch' ? EXIT_REBUILD : 1);
+  process.exit(worker ? EXIT_REBUILD : 1);
 }
 // listen first: binding an address does a local name lookup, which the guard would refuse
 let server;
@@ -54,6 +52,8 @@ const guard = armGuard();
 say('tunnel up, clearnet guard armed');
 const rpc = createMixRpc({
   endpoints: CHAINS[chain].endpoints, fetch: net.fetch,
+  // one-shot commands move to a new tunnel sooner instead of asking a silent one four times
+  attempts: cmd === 'status' || cmd === 'broadcast' ? 2 : 4,
   onAttempt: (a) => say(`${a.method} via mixnet ${new URL(a.url).host}: ${a.ok ? 'ok' : a.error} (${a.ms} ms)`),
 });
 
@@ -97,5 +97,5 @@ try {
   process.exit(0);
 } catch (e) {
   say(e.message);
-  process.exit(1);
+  process.exit(worker && e.name === 'MixRouteError' ? EXIT_REBUILD : 1);
 }

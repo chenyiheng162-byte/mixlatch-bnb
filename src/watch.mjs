@@ -1,3 +1,6 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+
 // Long-running watch. One bad round trip is retried with a growing delay. After
 // several in a row the tunnel is taken to be dead; the guard forbids reconnecting
 // inside this process, so it exits and the supervisor starts a fresh one. The
@@ -26,15 +29,31 @@ export async function watchLoop({ poll, pollMs = 30_000, maxFailures = 2, rounds
 }
 
 // Restarts `run` (which resolves to an exit code) for as long as it asks for a rebuild.
-export async function supervise(run, { onRestart, sleep = delay, maxDelayMs = 60_000 } = {}) {
+// `maxRuns` bounds one-shot commands: after that many dead tunnels they give up with exit code 1.
+export async function supervise(run, { onRestart, sleep = delay, maxDelayMs = 60_000, maxRuns = Infinity } = {}) {
   let quick = 0;
-  for (;;) {
+  for (let runs = 1; ; runs++) {
     const started = Date.now();
     const code = await run();
     if (code !== EXIT_REBUILD) return code;
+    if (runs >= maxRuns) return 1;
     quick = Date.now() - started < 120_000 ? quick + 1 : 0;
     const wait = Math.min(maxDelayMs, 5000 * 2 ** quick);
     onRestart?.(wait);
     await sleep(wait);
   }
+}
+
+// Runs `script` again in a child process until it stops asking for a new tunnel.
+export async function inWorkers(script, options) {
+  let child;
+  let stopping = false;
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopping = true; if (!child?.kill(signal)) process.exit(0); });
+  return supervise(async () => {
+    child = spawn(process.execPath, [...process.execArgv, script, ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, MIXLATCH_WORKER: '1' } });
+    const [code] = await once(child, 'exit');
+    child = undefined;
+    if (stopping) return 0;
+    return code ?? EXIT_REBUILD; // killed by a crash signal: start again
+  }, options);
 }

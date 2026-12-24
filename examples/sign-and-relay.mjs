@@ -6,11 +6,12 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { formatEther, getAddress, keccak256, parseEther } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { CHAINS, armGuard, broadcast, createMixRpc, openMixnet, waitForReceipt } from '../src/index.mjs';
+import { EXIT_REBUILD, inWorkers } from '../src/watch.mjs';
 
 const CHAIN = 'bsc-testnet';
 const GAS = 21_000n; // a plain transfer; a contract that needs more makes it revert
@@ -57,11 +58,11 @@ async function main() {
 
   const say = (s) => console.error(`[sign-and-relay] ${s}`);
   say('opening mixnet tunnel');
-  const net = await openMixnet();
+  const net = await openMixnet().catch((e) => { throw Object.assign(new Error(`tunnel failed: ${e?.message ?? e}`), { name: 'MixRouteError' }); });
   const guard = armGuard();
   say('tunnel up, clearnet guard armed');
   const rpc = createMixRpc({
-    endpoints: CHAINS[CHAIN].endpoints, fetch: net.fetch,
+    endpoints: CHAINS[CHAIN].endpoints, fetch: net.fetch, attempts: 2,
     onAttempt: (a) => say(`${a.method} via mixnet ${new URL(a.url).host}: ${a.ok ? 'ok' : a.error} (${a.ms} ms)`),
   });
   try {
@@ -73,6 +74,21 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then(() => process.exit(0), (e) => { console.error(`[sign-and-relay] ${e?.message ?? e}`); process.exit(1); });
+// A MixRouteError can only come from opening the tunnel or from the reads before signing
+// (a failed relay is reported as a plain Error and a failed receipt poll is retried), so
+// starting over in a new process, with a new tunnel, cannot sign or send twice.
+async function run() {
+  if (!process.env.MIXLATCH_WORKER) {
+    return inWorkers(fileURLToPath(import.meta.url), {
+      maxRuns: Number(process.env.MIXLATCH_TUNNELS) || 3,
+      onRestart: (ms) => console.error(`[sign-and-relay] rebuilding the tunnel in ${ms / 1000} s; nothing was signed or sent`),
+    });
+  }
+  try { await main(); return 0; }
+  catch (e) {
+    console.error(`[sign-and-relay] ${e?.message ?? e}`);
+    return e?.name === 'MixRouteError' ? EXIT_REBUILD : 1;
+  }
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(await run());
