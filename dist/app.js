@@ -3912,6 +3912,23 @@ var show = (id, state, text) => {
   el.textContent = text;
 };
 var tunnel;
+var openTunnel = () => {
+  if (!tunnel) {
+    log("opening mixnet tunnel\u2026");
+    tunnel = openMixnet().then((t) => {
+      log("tunnel ready");
+      return t;
+    }, (e) => {
+      tunnel = void 0;
+      throw e;
+    });
+  }
+  return tunnel;
+};
+var busy = (on) => {
+  $("go").disabled = on;
+  $("ip").disabled = on;
+};
 $("go").onclick = async () => {
   const chain = $("chain").value;
   $("result").hidden = true;
@@ -3921,7 +3938,7 @@ $("go").onclick = async () => {
   } catch {
     return show("status", "fail", "That is not a valid address. Nothing was sent.");
   }
-  $("go").disabled = true;
+  busy(true);
   const started = Date.now();
   const elapsed = () => `${Math.round((Date.now() - started) / 1e3)} s`;
   let step = "Connecting to the mixnet";
@@ -3930,17 +3947,7 @@ $("go").onclick = async () => {
   const timer = setInterval(tick, 500);
   let connected = false;
   try {
-    if (!tunnel) {
-      log("opening mixnet tunnel\u2026");
-      tunnel = openMixnet().then((t) => {
-        log("tunnel ready");
-        return t;
-      }, (e) => {
-        tunnel = void 0;
-        throw e;
-      });
-    }
-    const net = await tunnel;
+    const net = await openTunnel();
     connected = true;
     step = "Tunnel ready, asking the RPC node through it";
     tick();
@@ -3960,7 +3967,7 @@ $("go").onclick = async () => {
     show("status", "fail", `Failed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, "")}. Nothing was sent in clear. ${connected ? "Try again, or reload the page for a new tunnel." : "Reload the page to try a new tunnel."}`);
   } finally {
     clearInterval(timer);
-    $("go").disabled = false;
+    busy(false);
   }
 };
 $("leak").onclick = async () => {
@@ -3972,6 +3979,40 @@ $("leak").onclick = async () => {
   } catch {
     log(`blocked: the browser refused a direct request to ${url} (Content-Security-Policy)`);
     show("bypass", "ok", `Blocked: the browser refused a direct request to ${new URL(url).host} (Content-Security-Policy).`);
+  }
+};
+var ECHO = "https://api.ipify.org?format=json";
+var askIp = async (via) => {
+  const started = Date.now();
+  let timer;
+  const reply = (async () => (await (await via(ECHO)).json()).ip)();
+  try {
+    const ip = await Promise.race([reply, new Promise((_, no) => {
+      timer = setTimeout(() => no(new Error("timeout")), 6e4);
+    })]);
+    if (typeof ip !== "string") throw new Error("unexpected reply");
+    return { ip, ms: Date.now() - started };
+  } finally {
+    clearTimeout(timer);
+  }
+};
+$("ip").onclick = async () => {
+  busy(true);
+  try {
+    show("source", "busy", "Asking api.ipify.org directly\u2026");
+    const direct = await askIp((u) => fetch(u));
+    log(`api.ipify.org directly: answered in ${direct.ms} ms`);
+    show("source", "busy", "Asking again through the mixnet (opening a tunnel first if needed)\u2026");
+    const net = await openTunnel();
+    const mixed = await askIp((u) => net.fetch(u));
+    log(`api.ipify.org via mixnet: answered in ${mixed.ms} ms`);
+    const differ = direct.ip !== mixed.ip;
+    show("source", differ ? "ok" : "fail", `Seen directly: ${direct.ip} (${direct.ms} ms). Seen through the mixnet: ${mixed.ip} (${mixed.ms} ms). ${differ ? "The addresses differ." : "The addresses are the SAME."}`);
+  } catch (e) {
+    log(`IP comparison failed: ${e.message}`);
+    show("source", "fail", `IP comparison failed: ${e.message}. Reload the page to try a new tunnel.`);
+  } finally {
+    busy(false);
   }
 };
 /*! Bundled license information:
