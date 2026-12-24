@@ -3798,6 +3798,9 @@ function createMixRpc({ endpoints, fetch: fetch2, attempts = 4, timeoutMs = 6e4,
   }
   let next = 0;
   let id = 0;
+  const rotate = (from) => {
+    if (endpoints[next % endpoints.length] === from) next++;
+  };
   async function request({ method, params = [] }) {
     if (!ALLOWED_METHODS.has(method)) throw Object.assign(new MixRouteError(`method not allowed: ${method}`, []), { code: -32601 });
     const log2 = [];
@@ -3818,14 +3821,14 @@ function createMixRpc({ endpoints, fetch: fetch2, attempts = 4, timeoutMs = 6e4,
         const entry = { url, ok: false, ms: Date.now() - started, error: String(err?.message ?? err) };
         log2.push(entry);
         onAttempt?.({ method, ...entry });
-        next++;
+        rotate(url);
         continue;
       }
       if (body.error?.code === -32005 && i < Math.min(attempts, endpoints.length) - 1) {
         const entry = { url, ok: false, ms: Date.now() - started, error: String(body.error.message) };
         log2.push(entry);
         onAttempt?.({ method, ...entry });
-        next++;
+        rotate(url);
         continue;
       }
       onAttempt?.({ method, url, ok: true, ms: Date.now() - started });

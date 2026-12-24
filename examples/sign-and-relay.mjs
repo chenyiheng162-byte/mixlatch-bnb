@@ -36,10 +36,10 @@ export async function signAndRelay({ rpc, account, to = account.address, value =
   try {
     await broadcast(rpc, raw);
   } catch (e) {
-    if (e.name !== 'MixRouteError') throw e;
-    // Every reply was lost, but a node may still have the transaction. Running this again
-    // would sign a second one; relaying the same bytes again cannot pay twice.
-    throw new Error(`no reply to the relay of ${hash}; it may have been sent. Relay the same transaction again:\n  node bin/mixlatch.mjs broadcast ${CHAIN} ${raw}`);
+    // An earlier attempt may have reached a node although its reply was lost, whatever the
+    // last answer says. Running this again could sign a second transaction; relaying the
+    // same bytes again cannot pay twice.
+    throw new Error(`relay of ${hash} not confirmed (${e.message}); it may still have been sent. Relay the same transaction again:\n  node bin/mixlatch.mjs broadcast ${CHAIN} ${raw}`);
   }
   say('accepted by the node, waiting for a block');
   return { ...await waitForReceipt(rpc, hash, receipt), relayed: true };

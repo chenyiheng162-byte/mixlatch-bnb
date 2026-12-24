@@ -70,7 +70,7 @@ The project was renamed on 2026-12-23; `docs/broadcast-run.txt` and `docs/watch-
 
 ## Sign locally, relay privately
 
-The relay above signed with a nonce typed by hand. [`examples/sign-and-relay.mjs`](examples/sign-and-relay.mjs) does the whole job in one process: after tunnel setup, the nonce, gas price and balance reads, the relay and the receipt polling all use the mixnet, and the private key is used only for signing on your machine. It signs for chain 97 only and signs nothing if the node reports another chain, a fee above 0.0005 tBNB or too little balance. If every reply to the relay is lost, it prints the signed transaction so you can relay the same one again instead of signing a second.
+The relay above signed with a nonce typed by hand. [`examples/sign-and-relay.mjs`](examples/sign-and-relay.mjs) does the whole job in one process: after tunnel setup, the nonce, gas price and balance reads, the relay and the receipt polling all use the mixnet, and the private key is used only for signing on your machine. It signs for chain 97 only and signs nothing if the node reports another chain, a fee above 0.0005 tBNB or too little balance. If the relay is not confirmed, for example because the replies were lost, it prints the signed transaction so you can relay the same one again instead of signing a second.
 
 Its tests run against a simulated node ([`test/sign-and-relay.test.mjs`](test/sign-and-relay.test.mjs)). On the live testnet only the reads have been run: with an empty wallet, all four answered through the mixnet in 17 to 24 s and it stopped before signing, as it should. The full run with a funded wallet has not been made yet.
 

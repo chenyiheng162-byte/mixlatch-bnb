@@ -28,6 +28,8 @@ export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_00
   }
   let next = 0;
   let id = 0;
+  // Requests running side by side can fail on the same endpoint: move past it once, not once each.
+  const rotate = (from) => { if (endpoints[next % endpoints.length] === from) next++; };
 
   async function request({ method, params = [] }) {
     if (!ALLOWED_METHODS.has(method)) throw Object.assign(new MixRouteError(`method not allowed: ${method}`, []), { code: -32601 });
@@ -49,7 +51,7 @@ export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_00
         const entry = { url, ok: false, ms: Date.now() - started, error: String(err?.message ?? err) };
         log.push(entry);
         onAttempt?.({ method, ...entry });
-        next++; // rotate to another endpoint, still through the same fetch
+        rotate(url); // to another endpoint, still through the same fetch
         continue;
       }
       // -32005 "limit exceeded" is this node declining to serve (the official BSC
@@ -58,7 +60,7 @@ export function createMixRpc({ endpoints, fetch, attempts = 4, timeoutMs = 60_00
         const entry = { url, ok: false, ms: Date.now() - started, error: String(body.error.message) };
         log.push(entry);
         onAttempt?.({ method, ...entry });
-        next++;
+        rotate(url);
         continue;
       }
       onAttempt?.({ method, url, ok: true, ms: Date.now() - started });

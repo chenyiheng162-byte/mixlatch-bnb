@@ -27,6 +27,13 @@ test('fails over to another endpoint through the same fetch', async () => {
   assert.deepEqual(seen, [A, B]);
 });
 
+test('requests running side by side all leave a dead endpoint after one failure each', async () => {
+  const seen = [];
+  const rpc = createMixRpc({ endpoints: [A, B], fetch: async (u) => { seen.push(u); if (u === A) throw new Error('timed out'); return reply('0x10'); } });
+  await Promise.all([1, 2, 3, 4].map(() => rpc.request({ method: 'eth_blockNumber' })));
+  assert.deepEqual(seen, [A, A, A, A, B, B, B, B]);
+});
+
 test('fails closed: global fetch is never used when the mixnet is down', async () => {
   const real = globalThis.fetch;
   let clear = 0;

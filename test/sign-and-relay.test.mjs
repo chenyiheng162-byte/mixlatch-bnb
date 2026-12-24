@@ -15,7 +15,7 @@ const key = generatePrivateKey();
 const account = privateKeyToAccount(key);
 const hex = (n) => `0x${n.toString(16)}`;
 
-function node({ chainId = 97, gasPrice = 100_000_000n, balance = parseEther('0.01'), loseReplies = false } = {}) {
+function node({ chainId = 97, gasPrice = 100_000_000n, balance = parseEther('0.01'), loseReplies = false, thenError } = {}) {
   const bodies = [];
   const relayed = [];
   let polls = 0;
@@ -26,17 +26,22 @@ function node({ chainId = 97, gasPrice = 100_000_000n, balance = parseEther('0.0
     eth_getBalance: () => hex(balance),
     eth_sendRawTransaction: ([raw]) => {
       relayed.push(raw);
-      if (loseReplies) throw new Error('timeout');
+      if (loseReplies && !(thenError && relayed.length > 1)) throw new Error('timeout');
+      if (thenError) throw Object.assign(new Error(thenError), { rpc: true });
       return keccak256(raw);
     },
-    eth_getTransactionReceipt: () => (++polls < 2 ? null : { blockNumber: '0x10', status: '0x1', gasUsed: '0x5208' }),
+    eth_getTransactionReceipt: () => (thenError || ++polls < 2 ? null : { blockNumber: '0x10', status: '0x1', gasUsed: '0x5208' }),
   };
   const rpc = createMixRpc({
     endpoints: ['https://a.example', 'https://b.example'],
     fetch: async (url, { body }) => {
       bodies.push(body);
       const { method, params } = JSON.parse(body);
-      const result = answers[method](params);
+      let result;
+      try { result = answers[method](params); } catch (e) {
+        if (!e.rpc) throw e;
+        return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: e.message } }) };
+      }
       return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result }) };
     },
   });
@@ -75,13 +80,17 @@ test('dry run signs a transfer to yourself and relays nothing', async () => {
   assert.equal(n.relayed.length, 0);
 });
 
-test('when every reply is lost, only one transaction exists and the error says how to relay it again', async () => {
-  const n = node({ loseReplies: true });
-  let error;
-  await signAndRelay({ rpc: n.rpc, account }).catch((e) => { error = e; });
-  assert.equal(new Set(n.relayed).size, 1);
-  assert.match(error.message, /may have been sent/);
-  assert.ok(error.message.includes(n.relayed[0]));
+test('when the relay is not confirmed, only one transaction exists and the error says how to relay it again', async () => {
+  // every reply lost; or one lost, then a node that has the nonce but not yet the receipt
+  for (const state of [{ loseReplies: true }, { loseReplies: true, thenError: 'nonce too low' }]) {
+    const n = node(state);
+    let error;
+    await signAndRelay({ rpc: n.rpc, account }).catch((e) => { error = e; });
+    assert.ok(n.relayed.length > 1);
+    assert.equal(new Set(n.relayed).size, 1);
+    assert.match(error.message, /may still have been sent/);
+    assert.ok(error.message.includes(n.relayed[0]));
+  }
 });
 
 test('command line: a bad amount or key stops before the tunnel, without quoting the key file', () => {
