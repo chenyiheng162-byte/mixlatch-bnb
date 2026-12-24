@@ -13,7 +13,7 @@ body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:1.
 h1{margin:0 0 .25rem;font-size:1.7rem}
 h2{font-size:1rem;margin:1.5rem 0 .4rem}
 p{margin:.5rem 0}
-ol{margin:.4rem 0;padding-left:1.3rem}
+ul{margin:.4rem 0;padding-left:1.3rem}
 .muted{color:#5b6070;font-size:.9rem}
 label{display:block;margin:.75rem 0;font-weight:600}
 input,select,textarea{display:block;width:100%;box-sizing:border-box;margin-top:.25rem;font:16px/1.4 system-ui,sans-serif;padding:.55rem;border:1px solid #b9bdc7;border-radius:6px;background:#fff;color:inherit}
@@ -31,18 +31,17 @@ dt{color:#5b6070}
 dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 summary{cursor:pointer;margin-top:1.25rem}
 pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word-break:break-all;font-size:.8rem}
+@media (max-width:30rem){dl{grid-template-columns:1fr}dd{margin-bottom:.4rem}}
 </style>
 </head>
 <body>
 <h1>Mixlatch</h1>
 <p>Check a BNB Chain wallet without showing the RPC provider your IP address. The request leaves through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
-<ol class="muted">
-<li>Pick a network and an address, then press Check.</li>
-<li>The first check opens a mixnet tunnel. It often takes half a minute or more, and some exits fail. If one does, the page reloads itself for a new tunnel, up to three in all.</li>
-<li>Press the second button to see the browser refuse a direct request.</li>
-<li>Press the third to compare the IP address a server sees with and without the mixnet. This sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
-<li>Further down you can relay a BSC testnet transaction you signed yourself.</li>
-</ol>
+<ul class="muted">
+<li><b>Try a clearnet bypass</b> answers at once: the browser refuses a direct request.</li>
+<li><b>Check through mixnet</b> opens a mixnet tunnel first. Allow a few minutes: some exits fail, and then the page reloads itself for a new tunnel, up to three in all.</li>
+<li><b>Compare source IP</b> sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
+</ul>
 
 <label>Network <select id="chain"><option value="bsc-testnet">BSC testnet</option><option value="bsc">BSC mainnet (read only)</option><option value="opbnb">opBNB (read only)</option></select></label>
 <label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
@@ -52,6 +51,15 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <dl id="result" hidden></dl>
 <div id="bypass" class="box" role="status" hidden></div>
 <div id="source" class="box" role="status" hidden></div>
+
+<h2>While you wait: what we measured (recorded, not live)</h2>
+<p class="muted">23 and 24 December 2026. The first three rows come from the Node client on one machine; a browser tab can be slower and fail more often.</p>
+<dl id="evidence">
+<dt>Ways around the mixnet</dt><dd>The Node guard stopped 14 of 17. The three it does not stop are <a href="https://github.com/chenyiheng162-byte/mixlatch-bnb/blob/main/docs/ROUTING_REPORT.md#accidental-bypass" rel="noreferrer">listed in the report</a>.</dd>
+<dt>Requests answered</dt><dd>821 of 834 (98.4%), through 6 different exit addresses. Opening a tunnel is the weak part: 6 of 14 came up.</dd>
+<dt>Wallet read, median</dt><dd>2865 ms through the mixnet, 179 ms directly.</dd>
+<dt>Relayed transaction</dt><dd><a href="https://testnet.bscscan.com/tx/0xc2f0ec830e3a4af047bb1bd261af6fc1d4c409559c4346d741c3fff39c6f0746" rel="noreferrer" target="_blank">0xc2f0ec83…0746</a>, sent from a local copy of this page and mined on BSC testnet.</dd>
+</dl>
 
 <h2>Relay a signed transaction (BSC testnet only)</h2>
 <p class="muted">Sign a transaction in your own wallet or script and paste the raw bytes here. The page relays it through the mixnet and waits for the block. It takes no private key. Mainnet transactions, and legacy transactions without a chain id, are refused before anything is sent. If a tunnel fails, the page reloads and relays the same bytes through a new one. The RPC node and the public chain still see the transaction.</p>

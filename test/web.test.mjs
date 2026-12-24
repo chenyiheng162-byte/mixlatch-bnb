@@ -2,6 +2,7 @@
 // scripted mixnet, to check what a visitor is told and when the page moves to a new tunnel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { keccak256 } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
@@ -98,4 +99,18 @@ test('wallet check and IP comparison also move on to a new tunnel', async () => 
   const check = await visit({ tunnels: [null, silent, null], fields: { addr: account.address }, press: 'go' });
   assert.equal(check.loads, 3);
   assert.match(check.text, /Nothing was sent in clear/);
+});
+
+test('the recorded numbers on the page are the ones in the routing report', async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+  const [page, report] = await Promise.all([read('../web/index.html'), read('../docs/ROUTING_REPORT.md')]);
+  const shown = page.match(/<dl id="evidence">([\s\S]*?)<\/dl>/)[1];
+  const [, stopped, all] = shown.match(/stopped (\d+) of (\d+)/);
+  assert.ok(report.includes(`The guard stopped ${stopped} of ${all}.`));
+  const [, answered, sent, rate, exits] = shown.match(/(\d+) of (\d+) \((.+?)\), through (\d+) different/);
+  const [, up, tried] = shown.match(/(\d+) of (\d+) came up/);
+  assert.ok(report.includes(`${tried} tunnels tried, ${up} came up, ${exits} different exit addresses. Mixnet requests: ${answered} succeeded of ${sent} attempted (${rate})`));
+  const [, mixed, direct] = shown.match(/(\d+) ms through the mixnet, (\d+) ms directly/);
+  assert.ok(report.includes(`| BSC testnet eth_call (wallet status) | bsc-testnet-dataseed.bnbchain.org | ${direct} | ${mixed} |`));
+  assert.ok(report.includes(shown.match(/tx\/(0x[0-9a-f]{64})/)[1]));
 });
