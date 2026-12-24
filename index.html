@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- The browser itself refuses any https request except to the page, the Nym API and the
-     IP echo service behind the "Compare source IP" button.
-     RPC hosts are absent on purpose: only the mixnet tunnel can reach them. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://validator.nymtech.net https://api.ipify.org wss:">
+<!-- The browser itself refuses any request from this page except to its own files and to the IP
+     echo service behind the "Compare source IP" button. The tunnels run in hidden frames
+     (tunnel.html) whose own rules add only the Nym API and wss: for the gateways.
+     RPC hosts are absent from both on purpose: only a mixnet tunnel can reach them. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.ipify.org">
+<link rel="prefetch" href="dist/tunnel.js">
 <title>Mixlatch: BNB Chain wallet checks over the Nym mixnet</title>
 <style>
 body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:1.25rem 1rem 3rem;color:#16181d;background:#fff}
@@ -39,7 +41,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <p>Check a BNB Chain wallet without showing the RPC provider your IP address. The request leaves through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
 <ul class="muted">
 <li><b>Try a clearnet bypass</b> answers at once: the browser refuses a direct request.</li>
-<li><b>Check through mixnet</b> opens a mixnet tunnel first. Allow a few minutes: some exits fail, and then the page reloads itself for a new tunnel, up to three in all.</li>
+<li><b>Check through mixnet</b> opens a mixnet tunnel first, or uses the one still open. If there is no answer after 20 seconds, a second tunnel starts next to it, then a third, and the first answer counts. A tunnel that fails is replaced, up to six new ones for a check. Allow a few minutes: some exits fail, and sometimes all of them do.</li>
 <li><b>Compare source IP</b> sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
 </ul>
 
@@ -47,7 +49,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
 <div class="buttons"><button id="go" type="button" disabled>Check through mixnet</button><button id="leak" type="button" disabled>Try a clearnet bypass</button><button id="ip" type="button" disabled>Compare source IP</button></div>
 
-<div id="status" class="box" role="status" data-state="idle">Loading the demo script (about 7 MB compressed). The buttons turn on when it is ready. If they do not, reload the page.</div>
+<div id="status" class="box" role="status" data-state="idle">Loading the demo script. The buttons turn on when it is ready. If they do not, reload the page.</div>
 <dl id="result" hidden></dl>
 <div id="bypass" class="box" role="status" hidden></div>
 <div id="source" class="box" role="status" hidden></div>
@@ -62,7 +64,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 </dl>
 
 <h2>Relay a signed transaction (BSC testnet only)</h2>
-<p class="muted">Sign a transaction in your own wallet or script and paste the raw bytes here. The page relays it through the mixnet and waits for the block. It takes no private key. Mainnet transactions, and legacy transactions without a chain id, are refused before anything is sent. If a tunnel fails, the page reloads and relays the same bytes through a new one. The RPC node and the public chain still see the transaction.</p>
+<p class="muted">Sign a transaction in your own wallet or script and paste the raw bytes here. The page relays it through the mixnet and waits for the block. It takes no private key. Mainnet transactions, and legacy transactions without a chain id, are refused before anything is sent. If one tunnel is slow or fails, the page sends the same bytes through another, which cannot pay twice. The RPC node and the public chain still see the transaction.</p>
 <label>Signed raw transaction <textarea id="raw" rows="4" placeholder="0x…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
 <div class="buttons"><button id="send" type="button" disabled>Relay through mixnet</button></div>
 <div id="relay" class="box" role="status" hidden></div>
@@ -73,8 +75,8 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 </details>
 
 <h2>What this does not hide</h2>
-<p class="muted">Only your network address is hidden. The RPC node still sees the address you ask about. This page was loaded from its web host over the normal internet, and your IP is visible to the Nym API and to your entry gateway. Unaudited hackathon software.</p>
+<p class="muted">Only your network address is hidden. The RPC node still sees the address you ask about, and when a tunnel is slow it gets the same question from more than one exit. A second node is asked only if the first one turns the request down or three tunnels have been tried. This page was loaded from its web host over the normal internet, and your IP is visible to the Nym API and to the entry gateway of every tunnel the page opens. Unaudited hackathon software.</p>
 <p class="muted"><a href="https://github.com/chenyiheng162-byte/mixlatch-bnb/blob/main/docs/ROUTING_REPORT.md" rel="noreferrer">Routing report</a></p>
-<script type="module" src="dist/app.js"></script>
+<script type="module" src="dist/page.js"></script>
 </body>
 </html>

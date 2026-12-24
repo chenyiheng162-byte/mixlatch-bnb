@@ -1,4 +1,4 @@
-Third-party code bundled into dist/app.js. MIT-licensed code belongs to the authors named in each notice.
+Third-party code bundled into dist/page.js and dist/tunnel.js. MIT-licensed code belongs to the authors named in each notice.
 @nymproject/mix-fetch and @nymproject/mix-tunnel come from https://github.com/nymtech/nym (Apache-2.0, full text at the end).
 
 ==== @noble/curves ====
