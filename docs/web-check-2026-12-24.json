@@ -1,0 +1,608 @@
+[
+ {
+  "runner": "1",
+  "at": "2026-12-24T16:43:56.077Z",
+  "outcome": "ok",
+  "seconds": 11,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    6
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5089
+   }
+  ],
+  "load": 1.1,
+  "text": "Success in 11 s, through the mixnet."
+ },
+ {
+  "runner": "1",
+  "at": "2026-12-24T16:44:09.682Z",
+  "outcome": "ok",
+  "seconds": 13,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    6
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 6291
+   }
+  ],
+  "load": 0.9,
+  "text": "Success in 12 s, through the mixnet."
+ },
+ {
+  "runner": "1",
+  "at": "2026-12-24T16:44:23.364Z",
+  "outcome": "ok",
+  "seconds": 12,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    7
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5579
+   }
+  ],
+  "load": 1.8,
+  "text": "Success in 12 s, through the mixnet."
+ },
+ {
+  "runner": "1",
+  "at": "2026-12-24T16:44:36.471Z",
+  "outcome": "ok",
+  "seconds": 16,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    8
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 7821
+   }
+  ],
+  "load": 2,
+  "text": "Success in 15 s, through the mixnet."
+ },
+ {
+  "runner": "1",
+  "at": "2026-12-24T16:44:53.112Z",
+  "outcome": "ok",
+  "seconds": 16,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    7
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 9751
+   }
+  ],
+  "load": 1.6,
+  "text": "Success in 16 s, through the mixnet."
+ },
+ {
+  "runner": "2",
+  "at": "2026-12-24T16:43:56.436Z",
+  "outcome": "ok",
+  "seconds": 14,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    7
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 7049
+   }
+  ],
+  "load": 0.6,
+  "text": "Success in 14 s, through the mixnet."
+ },
+ {
+  "runner": "2",
+  "at": "2026-12-24T16:44:13.248Z",
+  "outcome": "ok",
+  "seconds": 14,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    8
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5571
+   }
+  ],
+  "load": 0.7,
+  "text": "Success in 13 s, through the mixnet."
+ },
+ {
+  "runner": "2",
+  "at": "2026-12-24T16:44:27.875Z",
+  "outcome": "ok",
+  "seconds": 14,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    7
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 6598
+   }
+  ],
+  "load": 0.6,
+  "text": "Success in 13 s, through the mixnet."
+ },
+ {
+  "runner": "2",
+  "at": "2026-12-24T16:44:42.459Z",
+  "outcome": "ok",
+  "seconds": 14,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    6
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 7886
+   }
+  ],
+  "load": 1.4,
+  "text": "Success in 14 s, through the mixnet."
+ },
+ {
+  "runner": "2",
+  "at": "2026-12-24T16:44:57.570Z",
+  "outcome": "ok",
+  "seconds": 141,
+  "tunnelsTried": 2,
+  "tunnelsReady": 2,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    9
+   ],
+   [
+    "opening mixnet tunnel",
+    129
+   ],
+   [
+    "tunnel ready",
+    135
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "timeout",
+    "ms": 60002
+   },
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-rpc.publicnode.com",
+    "result": "timeout",
+    "ms": 60000
+   },
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5385
+   }
+  ],
+  "load": 0.6,
+  "text": "Success in 140 s, through the mixnet."
+ },
+ {
+  "runner": "3",
+  "at": "2026-12-24T16:43:56.479Z",
+  "outcome": "ok",
+  "seconds": 12,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    6
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5988
+   }
+  ],
+  "load": 0.7,
+  "text": "Success in 11 s, through the mixnet."
+ },
+ {
+  "runner": "3",
+  "at": "2026-12-24T16:44:16.693Z",
+  "outcome": "ok",
+  "seconds": 22,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    17
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 4676
+   }
+  ],
+  "load": 1.3,
+  "text": "Success in 21 s, through the mixnet."
+ },
+ {
+  "runner": "3",
+  "at": "2026-12-24T16:44:39.154Z",
+  "outcome": "ok",
+  "seconds": 15,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    7
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 7860
+   }
+  ],
+  "load": 1.1,
+  "text": "Success in 15 s, through the mixnet."
+ },
+ {
+  "runner": "3",
+  "at": "2026-12-24T16:44:55.136Z",
+  "outcome": "ok",
+  "seconds": 139,
+  "tunnelsTried": 2,
+  "tunnelsReady": 2,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    6
+   ],
+   [
+    "opening mixnet tunnel",
+    126
+   ],
+   [
+    "tunnel ready",
+    131
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "timeout",
+    "ms": 60001
+   },
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-rpc.publicnode.com",
+    "result": "timeout",
+    "ms": 60000
+   },
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 8930
+   }
+  ],
+  "load": 0.4,
+  "text": "Success in 139 s, through the mixnet."
+ },
+ {
+  "runner": "3",
+  "at": "2026-12-24T16:47:15.435Z",
+  "outcome": "ok",
+  "seconds": 11,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    5
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5474
+   }
+  ],
+  "load": 0.4,
+  "text": "Success in 10 s, through the mixnet."
+ },
+ {
+  "runner": "4",
+  "at": "2026-12-24T16:43:56.684Z",
+  "outcome": "ok",
+  "seconds": 14,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    9
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5204
+   }
+  ],
+  "load": 1.5,
+  "text": "Success in 14 s, through the mixnet."
+ },
+ {
+  "runner": "4",
+  "at": "2026-12-24T16:44:13.754Z",
+  "outcome": "ok",
+  "seconds": 82,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    8
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "timeout",
+    "ms": 60002
+   },
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-rpc.publicnode.com",
+    "result": "answered",
+    "ms": 13696
+   }
+  ],
+  "load": 0.8,
+  "text": "Success in 82 s, through the mixnet."
+ },
+ {
+  "runner": "4",
+  "at": "2026-12-24T16:45:36.574Z",
+  "outcome": "ok",
+  "seconds": 13,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    7
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 5799
+   }
+  ],
+  "load": 0.8,
+  "text": "Success in 13 s, through the mixnet."
+ },
+ {
+  "runner": "4",
+  "at": "2026-12-24T16:45:51.283Z",
+  "outcome": "ok",
+  "seconds": 14,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    7
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 7002
+   }
+  ],
+  "load": 1.2,
+  "text": "Success in 14 s, through the mixnet."
+ },
+ {
+  "runner": "4",
+  "at": "2026-12-24T16:46:06.366Z",
+  "outcome": "ok",
+  "seconds": 13,
+  "tunnelsTried": 1,
+  "tunnelsReady": 1,
+  "steps": [
+   [
+    "opening mixnet tunnel",
+    1
+   ],
+   [
+    "tunnel ready",
+    6
+   ]
+  ],
+  "requests": [
+   {
+    "method": "eth_call",
+    "host": "bsc-testnet-dataseed.bnbchain.org",
+    "result": "answered",
+    "ms": 6449
+   }
+  ],
+  "load": 1.2,
+  "text": "Success in 12 s, through the mixnet."
+ }
+]

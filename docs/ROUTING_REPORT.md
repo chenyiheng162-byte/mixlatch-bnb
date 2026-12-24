@@ -225,6 +225,18 @@ A new transaction followed: a zero-value self-transfer signed by a script and pa
 
 The demo video replays that transaction from the published page (9 s, on a tunnel that was already open). The four takes just before the one shown failed at the first wallet check after three tunnels each, 311 to 444 s after the click, on a busy machine with a commercial VPN; load, VPN and mixnet were not separated.
 
+## Wallet check from clean machines
+
+The published page, opened by headless Chrome on GitHub-hosted Linux runners, one press of "Check through mixnet" per visit. Four runners, five visits each, 2026-12-24 16:43 to 16:47 UTC. Raw results: [web-check-2026-12-24.json](web-check-2026-12-24.json), [run](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/runs/51627392391).
+
+| Visits | Answered | Median | Fastest | Slowest | First tunnel was enough |
+|---|---|---|---|---|---|
+| 20 | 20 | 14 s | 11 s | 141 s | 18 |
+
+This is one window of four minutes from one hosting network, so it does not say how often the page works everywhere. On our own busy machine, with a VPN running, 8 of the 16 visits we let run to the end on the same day got an answer. The same run also tried a version that gives up on a tunnel sooner and tries up to five: 19 of 20 answered. It was not better, so it is not used.
+
+To repeat it: fork the repository, enable Actions and start the `web-check` workflow, or run `node scripts/web-check.mjs 5 out.json` with Chrome installed.
+
 ## BEP-20 read through Multicall3
 
 `node bin/mixlatch.mjs status bsc 0x000000000000000000000000000000000000dEaD` on 2026-12-24 (BSC mainnet, read only, TCP connections not recorded): one `eth_call` to Multicall3 through the mixnet returned chain id 56, block 141200324 and the BNB, USDT and USDC balances in 26636 ms, the first request of its tunnel; the guard refused no connection ([bep20-read-run.txt](bep20-read-run.txt)).
