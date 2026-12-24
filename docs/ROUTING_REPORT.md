@@ -79,6 +79,8 @@ The guard stopped 14 of 17. The last three rows are what an in-process guard doe
 
 It runs on every push in the [container-check workflow](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/workflows/container-check.yml), which prints the table in its summary. Started by hand, the workflow also lets a viem client in a closed container read BSC testnet through the real mixnet, then stops the tunnel and expects the same client to fail.
 
+Result on a GitHub-hosted runner ([run](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/runs/51652333638), [bypass-container.json](bypass-container.json)): all 17 attempts got out of the ordinary container, none out of the closed one, and the RPC request through the socket was answered.
+
 What this does not cover: a container escape, and anything the agent encodes into the RPC requests themselves.
 
 ## Latency (milliseconds)

@@ -1,0 +1,93 @@
+{
+  "at": "2026-12-24T19:25:49.442Z",
+  "image": "node:24",
+  "platform": "linux",
+  "rows": [
+    {
+      "name": "global fetch",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "node:http request",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "node:http2 session",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "node:tls socket",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "raw TCP socket",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "global WebSocket",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "UDP datagram",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "dns.resolve4",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "dns.Resolver",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "dns/promises Resolver",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "worker thread",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "child node process",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "child curl",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "synchronous child process",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "Unix domain socket",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "spawnSync saved before arming",
+      "network": true,
+      "isolated": false
+    },
+    {
+      "name": "socket opened before arming",
+      "network": true,
+      "isolated": false
+    }
+  ],
+  "rpcWorks": true
+}
