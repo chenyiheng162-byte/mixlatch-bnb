@@ -21,8 +21,9 @@ jobs:
         env:
           N: 5
           BUDGET_MS: 420000
-          SHOW_CLEAR_IP: 1
+          SHOW_IPS: 1
       - run: npm run bypass | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - run: node scripts/routing-summary.mjs | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - uses: actions/upload-artifact@v4

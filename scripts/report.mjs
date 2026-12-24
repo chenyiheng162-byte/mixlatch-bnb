@@ -68,8 +68,8 @@ const guard = armGuard();
 phase = 'app';
 console.error('tunnel up', setupMs);
 
-const data = { at: new Date().toISOString(), node: process.version, setupMs, // a home address is not for a public repository; CI runs set SHOW_CLEAR_IP to publish the runner's
-  clearIp: process.env.SHOW_CLEAR_IP ? clearIp : 'withheld', sameIp: null, mixIp: null, flows: {}, wallet: null, bypass: [] };
+const data = { at: new Date().toISOString(), node: process.version, setupMs, // a home address is not for a public repository; the routing-check workflow sets SHOW_IPS
+  clearIp: process.env.SHOW_IPS ? clearIp : 'withheld', sameIp: null, mixIp: null, flows: {}, wallet: null, bypass: [] };
 const save = () => {
   mkdirSync('docs', { recursive: true });
   data.sockets = sockets;
@@ -100,7 +100,7 @@ for (let i = 0; i < N && Date.now() - t0 < BUDGET; i++) {
   }
   if (!data.mixIp) {
     const r = await timed(mix.fetch, ECHO);
-    if (r.ok) { const ip = JSON.parse(r.body).ip; data.mixIp = mask(ip); data.sameIp = ip === clearIp; }
+    if (r.ok) { const ip = JSON.parse(r.body).ip; data.mixIp = process.env.SHOW_IPS ? ip : mask(ip); data.sameIp = ip === clearIp; }
     console.error('echo', r.ok, r.ms);
     save();
   }

@@ -7,8 +7,8 @@ Run at 2026-12-23T20:36:07.727Z, Node v26.15.1, one machine, one tunnel, no HTTP
 | Flow | Route | Why / who sees your IP |
 |---|---|---|
 | JSON-RPC to BSC, BSC testnet, opBNB (reads including nonce and gas price, signed-transaction relay, receipt polling) | mixnet | RPC node sees the exit IP |
-| DNS for RPC hosts | mixnet (resolved inside the tunnel by the Nym SDK) | |
-| IP echo used by this report | mixnet | |
+| DNS for RPC hosts | mixnet (DNS over HTTPS inside the tunnel, by the Nym SDK) | The SDK's default public resolver (Quad9 first, per the Nym docs) sees the RPC host name coming from the exit IP |
+| IP echo used by this report, second half of the comparison | mixnet | `api.ipify.org` sees the exit IP |
 | Nym API (`validator.nymtech.net:443`) for topology | clearnet | Needed to find gateways before a tunnel exists. The Nym API sees your IP. |
 | WebSocket to the entry gateway (`gateway12.lunardao.net:9001` in this run) | clearnet | This is the first hop of the mixnet. The gateway sees your IP, not the destination. |
 | Direct RPC and echo requests made by this report before the tunnel | clearnet | Baselines for the IP and latency comparison only. The agent and demo do not make them. |

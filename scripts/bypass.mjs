@@ -2,7 +2,7 @@
 // own process, once without the guard and once with it, against listeners on the
 // loopback address. "Reached" is counted by the listener, not by the client, so no
 // internet and no tunnel are needed.
-//   npm run bypass      prints the table and writes docs/bypass.json
+//   npm run bypass      prints the table (add `-- --write` to update docs/bypass.json)
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import dgram from 'node:dgram';
@@ -92,12 +92,12 @@ export async function runBypass() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [name, guarded, ports] = process.argv.slice(2);
-  if (name) await probe(name, guarded === 'true', JSON.parse(ports));
+  if (name && name !== '--write') await probe(name, guarded === 'true', JSON.parse(ports));
   else {
     const rows = await runBypass();
     const word = (x) => (x ? 'reached' : 'stopped');
     console.log('| Attempt | No guard | Guard armed |\n|---|---|---|');
     for (const r of rows) console.log(`| ${r.name} | ${word(r.noGuard)} | ${word(r.guard)} |`);
-    writeFileSync('docs/bypass.json', JSON.stringify({ at: new Date().toISOString(), node: process.version, platform: process.platform, rows }, null, 2));
+    if (name) writeFileSync('docs/bypass.json', JSON.stringify({ at: new Date().toISOString(), node: process.version, platform: process.platform, rows }, null, 2));
   }
 }
