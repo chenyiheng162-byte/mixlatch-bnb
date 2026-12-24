@@ -88,7 +88,7 @@ try {
   await shot('It also relays signed transactions. This one was signed offline, sent through the mixnet, and mined on the BSC testnet.');
   await show(slide('Measured latency (ms)', `<table><tr><th>Flow</th><th>Direct, median</th><th>Mixnet, first</th><th>Mixnet, repeat median</th></tr>${rows}</table><p>One machine, one tunnel, ${Object.values(data.flows)[0].mix.length} mixnet requests per flow. Slow, and we say so.</p><p>Only the Nym API and the entry gateway are reached outside the mixnet.</p>`));
   await shot('The routing report lists every flow and compares latency. The first request to a host is slow, repeats are much faster. This fits monitoring and broadcasting, not trading.');
-  await show(slide('Limits', '<ul><li>Hides the network address only. Wallet addresses and transactions stay visible.</li><li>No contract of its own. Relay run once, on testnet only.</li><li>The Node guard is in-process, not a firewall.</li><li>Unaudited. Built with an AI coding assistant.</li></ul>'));
+  await show(slide('Limits', '<ul><li>Hides the network address only. Wallet addresses and transactions stay visible.</li><li>No contract of its own. Relay run on testnet only.</li><li>The Node guard is in-process, not a firewall.</li><li>Unaudited. Built with an AI coding assistant.</li></ul>'));
   await shot('Limits. Mixlatch hides your network address only. It is unaudited hackathon software, built with an A I coding assistant.');
 
   const args = ['-y', '-loglevel', 'error'];
