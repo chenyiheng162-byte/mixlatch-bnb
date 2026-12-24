@@ -1,0 +1,37 @@
+# Presses "Check through mixnet" from clean GitHub-hosted runners, 20 times on the published page and
+# 20 times on the page in this commit, side by side. A visit that gets no answer is a result, not a
+# failed job. Reads only; no key, no transaction.
+name: web-check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['measure/**']
+permissions:
+  contents: read
+jobs:
+  visits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        page: [published, this-commit]
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - if: matrix.page == 'this-commit'
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 -d web > /dev/null 2>&1 &
+          echo "DEMO=http://127.0.0.1:8080/" >> "$GITHUB_ENV"
+      - run: node scripts/web-check.mjs 5 "web-check-${{ matrix.page }}-${{ matrix.part }}.json" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        env:
+          CHROME: google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-check-${{ matrix.page }}-${{ matrix.part }}
+          path: web-check-*.json
