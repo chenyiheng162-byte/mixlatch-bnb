@@ -76,11 +76,13 @@ async function main() {
 
 // A MixRouteError can only come from opening the tunnel or from the reads before signing
 // (a failed relay is reported as a plain Error and a failed receipt poll is retried), so
-// starting over in a new process, with a new tunnel, cannot sign or send twice.
+// starting over in a new process, with a new tunnel, cannot send twice. A worker that crashed
+// may have relayed already, and a second run would sign a new nonce, so that is not restarted.
 async function run() {
   if (!process.env.MIXLATCH_WORKER) {
     return inWorkers(fileURLToPath(import.meta.url), {
       maxRuns: Number(process.env.MIXLATCH_TUNNELS) || 3,
+      onCrash: (signal) => { console.error(`[sign-and-relay] stopped by ${signal}. If a "signed locally" line is above, look that hash up before running this again: it may have been sent.`); return 1; },
       onRestart: (ms) => console.error(`[sign-and-relay] rebuilding the tunnel in ${ms / 1000} s; nothing was signed or sent`),
     });
   }

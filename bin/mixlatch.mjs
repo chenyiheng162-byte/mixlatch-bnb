@@ -27,6 +27,7 @@ const say = (s) => console.error(`[mixlatch] ${cmd === 'watch' ? `${new Date().t
 const worker = Boolean(process.env.MIXLATCH_WORKER);
 if (cmd !== 'serve' && !worker) {
   const code = await inWorkers(fileURLToPath(import.meta.url), {
+    stopCode: cmd === 'watch' ? 0 : 130,
     maxRuns: cmd === 'watch' ? Infinity : Number(process.env.MIXLATCH_TUNNELS) || 3,
     onRestart: (ms) => say(`rebuilding the tunnel in ${ms / 1000} s; nothing is sent meanwhile`),
   });

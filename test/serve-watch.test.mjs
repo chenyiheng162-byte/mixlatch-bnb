@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createPublicClient, custom, http as viemHttp } from 'viem';
 import { createMixRpc, createRpcServer, MixRouteError } from '../src/index.mjs';
 import { watchLoop, supervise, EXIT_REBUILD } from '../src/watch.mjs';
@@ -107,4 +111,29 @@ test('a one-shot command gives up after its share of dead tunnels', async () => 
   let runs = 0;
   assert.equal(await supervise(async () => { runs++; return EXIT_REBUILD; }, { maxRuns: 3, sleep: async () => {} }), 1);
   assert.equal(runs, 3);
+});
+
+// Runs `inWorkers` in its own process, because it installs signal handlers. The worker prints a line per run.
+const supervised = (worker, options, whenRunning) => new Promise((resolve) => {
+  const dir = mkdtempSync(join(tmpdir(), 'mixlatch-worker-'));
+  const script = join(dir, 'worker.mjs');
+  writeFileSync(script, `console.log('run'); ${worker}`);
+  const main = join(dir, 'main.mjs');
+  writeFileSync(main, `import { inWorkers } from ${JSON.stringify(new URL('../src/watch.mjs', import.meta.url).href)}; process.exit(await inWorkers(${JSON.stringify(script)}, { sleep: async () => {}, maxRuns: 3, ${options} }));`);
+  const parent = spawn(process.execPath, [main], { stdio: ['ignore', 'pipe', 'inherit'] });
+  let out = '';
+  parent.stdout.on('data', (d) => { out += d; whenRunning?.(parent); });
+  parent.on('close', (exit) => { rmSync(dir, { recursive: true }); resolve({ exit, runs: out.split('run').length - 1 }); });
+});
+const CRASH = "process.kill(process.pid, 'SIGKILL'); setInterval(() => {}, 1000);";
+
+test('a crashed worker is restarted by default, and never when it may have sent something', async () => {
+  assert.deepEqual(await supervised(CRASH, ''), { exit: 1, runs: 3 });
+  assert.deepEqual(await supervised(CRASH, 'onCrash: () => 1'), { exit: 1, runs: 1 });
+});
+
+test('a command cut short by a signal does not report success; watch does', async () => {
+  const wait = 'setInterval(() => {}, 1000);';
+  assert.deepEqual(await supervised(wait, '', (p) => p.kill('SIGTERM')), { exit: 130, runs: 1 });
+  assert.deepEqual(await supervised(wait, 'stopCode: 0', (p) => p.kill('SIGTERM')), { exit: 0, runs: 1 });
 });

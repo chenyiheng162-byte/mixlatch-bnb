@@ -45,15 +45,19 @@ export async function supervise(run, { onRestart, sleep = delay, maxDelayMs = 60
 }
 
 // Runs `script` again in a child process until it stops asking for a new tunnel.
-export async function inWorkers(script, options) {
+// `stopCode` is the exit code after Ctrl-C: 0 for `watch`, where that is the normal end, and
+// 130 for commands that were cut short. `onCrash` returns the exit code for a worker killed by a
+// crash signal; the default starts again, which is wrong for a worker that may have sent something.
+export async function inWorkers(script, { stopCode = 130, onCrash = () => EXIT_REBUILD, ...options } = {}) {
+  if (process.env.MIXLATCH_WORKER) throw new Error('a worker must not start workers');
   let child;
   let stopping = false;
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopping = true; if (!child?.kill(signal)) process.exit(0); });
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { stopping = true; if (!child?.kill(signal)) process.exit(stopCode); });
   return supervise(async () => {
     child = spawn(process.execPath, [...process.execArgv, script, ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, MIXLATCH_WORKER: '1' } });
-    const [code] = await once(child, 'exit');
+    const [code, signal] = await once(child, 'exit');
     child = undefined;
-    if (stopping) return 0;
-    return code ?? EXIT_REBUILD; // killed by a crash signal: start again
+    if (stopping) return stopCode;
+    return code ?? onCrash(signal);
   }, options);
 }

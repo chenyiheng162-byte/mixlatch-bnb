@@ -60,7 +60,7 @@ npm run report           # re-measures and writes docs/measurements.json
 
 In our runs the tunnel opened in about 10 seconds, a first request to a host took from 6 to over 40 seconds, repeats usually 1 to 4 seconds, and with some exit nodes requests timed out. This suits wallet monitoring and broadcasting, not trading.
 
-When a tunnel dies, `status`, `broadcast` and the signing example start again in a new process with a new tunnel (up to 3, or `MIXLATCH_TUNNELS`), and `watch` keeps doing so. A silent exit can take a few minutes to be given up on. `serve` and the web demo need a restart or reload.
+When a tunnel dies, `status`, `broadcast` and the signing example (only before it has signed) start again in a new process with a new tunnel (up to 3, or `MIXLATCH_TUNNELS`), and `watch` keeps doing so. A silent exit can take a few minutes to be given up on. `serve` and the web demo need a restart or reload.
 
 ## Use it from your own code
 
@@ -109,7 +109,7 @@ See [docs/ROUTING_REPORT.md](docs/ROUTING_REPORT.md): every outbound flow, the I
 - The Node guard is a set of patches inside one process, not an operating-system firewall. A connection opened before it was armed stays usable, a function or class copied out before arming (`spawnSync`, or `Worker` or `dns.resolve4` taken with `require` destructuring) still works, and code that reaches into Node internals can get around it. `npm run bypass` shows the first two, and Unix sockets, getting through ([routing report](docs/ROUTING_REPORT.md#accidental-bypass)).
 - Anyone on the same machine can use the `serve` port while it runs. It holds no key.
 - The guard is armed after tunnel setup, so bootstrap traffic (Nym API, gateway connection) is not restricted by it. If the gateway connection drops, reconnecting is refused and the process must be restarted; `watch` does that by itself, `serve` does not.
-- The browser policy allows any `wss:` host because the gateway is chosen at run time, so it blocks direct HTTPS RPC but not a deliberately written direct WebSocket.
+- The browser policy allows any `wss:` host because the gateway is chosen at run time, so it blocks direct HTTPS RPC but not a deliberately written direct WebSocket. It also allows `api.ipify.org`, which the "Compare source IP" button asks directly on purpose.
 - The mix-fetch exit node sees which RPC host is contacted. TLS to the RPC host is end to end inside the tunnel.
 - Unaudited hackathon software.
 
