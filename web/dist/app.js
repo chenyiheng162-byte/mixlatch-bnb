@@ -5029,6 +5029,7 @@ var show = (id, state, text) => {
   el.dataset.state = state;
   el.textContent = text;
 };
+var OPEN_MS = 75e3;
 var tunnel;
 var openTunnel = () => {
   if (!tunnel) {
@@ -5041,14 +5042,18 @@ var openTunnel = () => {
       throw e;
     });
   }
-  return tunnel;
+  let timer;
+  const late = new Promise((_, no) => {
+    timer = setTimeout(() => no(new Error(`the tunnel did not open within ${OPEN_MS / 1e3} s`)), OPEN_MS);
+  });
+  return Promise.race([tunnel, late]).finally(() => clearTimeout(timer));
 };
 var busy = (on) => {
   $("go").disabled = on;
   $("ip").disabled = on;
   $("send").disabled = on;
 };
-var MAX_TUNNELS = 3;
+var MAX_TUNNELS = 5;
 var RESUME = "mixlatch-resume";
 var label = (run) => run > 1 ? `Tunnel ${run} of ${MAX_TUNNELS}: ` : "";
 var reason = (e) => String(e?.message ?? e).replace(/[\s.;]+$/, "");
@@ -5088,7 +5093,7 @@ async function check({ run = 1, started = Date.now() } = {}) {
     connected = true;
     step = "Tunnel ready, asking the RPC node through it";
     tick();
-    const rpc = rpcFor(chain, net, 2);
+    const rpc = rpcFor(chain, net, 1, void 0, run - 1);
     const s = await walletStatus(rpc, chain, who);
     log(JSON.stringify(s, null, 2));
     const rows = [["Network", `${chain} (chain id ${s.chainId})`], ["Block", s.block], [chain === "bsc-testnet" ? "tBNB" : "BNB", s.native], ...Object.entries(s.tokens), ["Address", s.address]];
@@ -5105,8 +5110,8 @@ async function check({ run = 1, started = Date.now() } = {}) {
     if (!leaving) busy(false);
   }
 }
-var rpcFor = (chain, net, attempts, seen) => createMixRpc({
-  endpoints: CHAINS[chain].endpoints,
+var rpcFor = (chain, net, attempts, seen, skip = 0) => createMixRpc({
+  endpoints: CHAINS[chain].endpoints.map((_, i, all) => all[(i + skip) % all.length]),
   fetch: net.fetch,
   attempts,
   onAttempt: (a) => {

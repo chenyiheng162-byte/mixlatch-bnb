@@ -39,7 +39,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <p>Check a BNB Chain wallet without showing the RPC provider your IP address. The request leaves through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
 <ul class="muted">
 <li><b>Try a clearnet bypass</b> answers at once: the browser refuses a direct request.</li>
-<li><b>Check through mixnet</b> opens a mixnet tunnel first. Allow a few minutes: some exits fail, and then the page reloads itself for a new tunnel, up to three in all.</li>
+<li><b>Check through mixnet</b> opens a mixnet tunnel first. Allow a few minutes: some exits fail, and then the page reloads itself for a new tunnel, up to five in all. If all five fail, that can take more than ten minutes.</li>
 <li><b>Compare source IP</b> sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
 </ul>
 

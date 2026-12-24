@@ -62,7 +62,7 @@ node scripts/latency-summary.mjs         # median, p95 and success rate from tho
 
 In the last measurements a tunnel that opened took 8 to 28 seconds. After that most requests took 1 to 4 seconds, with a slow tail (p95 up to 16 s over six tunnels from one busy machine). Opening can fail: 8 of 14 tunnels did not open, all of them in the first hour, and an exit can go silent later, as one of the six did ([latency](docs/ROUTING_REPORT.md#latency-milliseconds)). This suits wallet monitoring and broadcasting, not trading.
 
-When a tunnel dies, `status`, `broadcast` and the signing example (only before it has signed) start again in a new process with a new tunnel (up to 3, or `MIXLATCH_TUNNELS`), and `watch` keeps doing so. A silent exit can take a few minutes to be given up on. The web demo reloads the page for a new tunnel, also up to 3 in all; when it was relaying, it sends the same signed bytes again, which cannot pay twice. `serve` needs a restart.
+When a tunnel dies, `status`, `broadcast` and the signing example (only before it has signed) start again in a new process with a new tunnel (up to 3, or `MIXLATCH_TUNNELS`), and `watch` keeps doing so. A silent exit can take a few minutes to be given up on. The web demo gives a tunnel 75 seconds to open and a request one minute to be answered, then reloads the page for a new one, up to 5 in all; when it was relaying, it sends the same signed bytes again, which cannot pay twice. `serve` needs a restart.
 
 ## Use it from your own code
 

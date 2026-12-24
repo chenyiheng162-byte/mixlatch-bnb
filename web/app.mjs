@@ -7,6 +7,9 @@ const $ = (id) => document.getElementById(id);
 let lines = [];
 const log = (s) => { lines.push(s); $('log').textContent = lines.join('\n'); };
 const show = (id, state, text) => { const el = $(id); el.hidden = false; el.dataset.state = state; el.textContent = text; };
+// Tunnels that opened took 8 to 28 s in the routing report and up to 52 s in a browser on a busy
+// machine; one that will not open can take over two minutes to say so. Stop waiting before that.
+const OPEN_MS = 75_000;
 let tunnel;
 const openTunnel = () => {
   if (!tunnel) {
@@ -14,14 +17,16 @@ const openTunnel = () => {
     // forget the tunnel only if opening it failed: a second setup on a live tunnel is rejected
     tunnel = openMixnet().then((t) => { log('tunnel ready'); return t; }, (e) => { tunnel = undefined; throw e; });
   }
-  return tunnel;
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`the tunnel did not open within ${OPEN_MS / 1000} s`)), OPEN_MS); });
+  return Promise.race([tunnel, late]).finally(() => clearTimeout(timer));
 };
 // one tunnel, one action at a time
 const busy = (on) => { $('go').disabled = on; $('ip').disabled = on; $('send').disabled = on; };
 
 // A page can open only one tunnel. When it fails, the action moves on to a new one by reloading
 // the page, up to MAX_TUNNELS in all. The state for that stays in this tab and is read once.
-const MAX_TUNNELS = 3;
+const MAX_TUNNELS = 5;
 const RESUME = 'mixlatch-resume';
 const label = (run) => (run > 1 ? `Tunnel ${run} of ${MAX_TUNNELS}: ` : '');
 const reason = (e) => String(e?.message ?? e).replace(/[\s.;]+$/, '');
@@ -58,7 +63,7 @@ async function check({ run = 1, started = Date.now() } = {}) {
     connected = true;
     step = 'Tunnel ready, asking the RPC node through it';
     tick();
-    const rpc = rpcFor(chain, net, 2); // two attempts, then a new tunnel: sooner than asking a silent one four times
+    const rpc = rpcFor(chain, net, 1, undefined, run - 1); // no answer: a new tunnel and the other node, not a silent exit again
     const s = await walletStatus(rpc, chain, who);
     log(JSON.stringify(s, null, 2));
     const rows = [['Network', `${chain} (chain id ${s.chainId})`], ['Block', s.block], [chain === 'bsc-testnet' ? 'tBNB' : 'BNB', s.native], ...Object.entries(s.tokens), ['Address', s.address]];
@@ -77,8 +82,8 @@ async function check({ run = 1, started = Date.now() } = {}) {
   }
 }
 
-const rpcFor = (chain, net, attempts, seen) => createMixRpc({
-  endpoints: CHAINS[chain].endpoints, fetch: net.fetch, attempts,
+const rpcFor = (chain, net, attempts, seen, skip = 0) => createMixRpc({
+  endpoints: CHAINS[chain].endpoints.map((_, i, all) => all[(i + skip) % all.length]), fetch: net.fetch, attempts,
   onAttempt: (a) => { log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? 'answered' : a.error} (${a.ms} ms)`); seen?.(a); },
 });
 

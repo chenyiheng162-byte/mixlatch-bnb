@@ -20,9 +20,10 @@ const sign = (chainId) => account.signTransaction({ type: 'legacy', chainId, non
 const answer = (body) => new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }));
 
 // tunnels: what each page load's tunnel does; null = it does not open, else (method) => reply body or a throw
-async function visit({ tunnels, fields = {}, press }) {
+// quick: the page's limits of a minute or more pass in 20 ms
+async function visit({ tunnels, fields = {}, press, quick = false }) {
   const store = new Map();
-  const seen = { opened: 0, loads: 0, sent: [] };
+  const seen = { opened: 0, loads: 0, sent: [], hosts: [] };
   let el;
   const load = () => {
     seen.loads++;
@@ -33,17 +34,20 @@ async function visit({ tunnels, fields = {}, press }) {
     const fakeMixnet = async () => {
       seen.opened++;
       if (!tunnel) throw new Error('operation timed out');
+      if (tunnel === 'hangs') return new Promise(() => {});
       return { fetch: async (url, init) => {
         if (!init) return answer(tunnel('ip'));
         const { method, params } = JSON.parse(init.body);
+        seen.hosts.push(new URL(url).host);
         if (method === 'eth_sendRawTransaction') seen.sent.push(params[0]);
         return answer(tunnel(method));
       } };
     };
     const document = { getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.leak, el.ip, el.send] };
     const sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
-    new Function('document', 'sessionStorage', 'location', 'navigator', 'fetch', 'fakeMixnet', script)(
-      document, sessionStorage, { reload: () => setImmediate(load) }, { onLine: true }, async () => answer({ ip: '192.0.2.1' }), fakeMixnet);
+    new Function('document', 'sessionStorage', 'location', 'navigator', 'fetch', 'fakeMixnet', 'setTimeout', script)(
+      document, sessionStorage, { reload: () => setImmediate(load) }, { onLine: true }, async () => answer({ ip: '192.0.2.1' }), fakeMixnet,
+      quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : setTimeout);
   };
   load();
   Object.entries(fields).forEach(([id, value]) => { el[id].value = value; });
@@ -67,11 +71,11 @@ test('relay: a tunnel that does not open and one that goes silent lead to the ne
   assert.equal(v.disabled, false);
 });
 
-test('relay: three tunnels at most, and the message fits what may have happened', async () => {
-  const none = await visit({ tunnels: [null, null, null, mines], fields: { raw }, press: 'send' });
-  assert.equal(none.loads, 3);
+test('relay: five tunnels at most, and the message fits what may have happened', async () => {
+  const none = await visit({ tunnels: [null, null, null, null, null, mines], fields: { raw }, press: 'send' });
+  assert.equal(none.loads, 5);
   assert.match(none.text, /operation timed out\. Nothing was sent/);
-  const lost = await visit({ tunnels: [silent, null, null], fields: { raw }, press: 'send' });
+  const lost = await visit({ tunnels: [silent, null, null, null, null], fields: { raw }, press: 'send' });
   assert.match(lost.text, /may still have been sent/, 'the first tunnel may have delivered it');
 });
 
@@ -96,9 +100,18 @@ test('wallet check and IP comparison also move on to a new tunnel', async () => 
   const ip = await visit({ tunnels: [null, () => ({ ip: '198.51.100.7' })], press: 'ip' });
   assert.equal(ip.state, 'ok', ip.log);
   assert.match(ip.text, /The addresses differ/);
-  const check = await visit({ tunnels: [null, silent, null], fields: { addr: account.address }, press: 'go' });
-  assert.equal(check.loads, 3);
+  const check = await visit({ tunnels: [null, silent, silent, null, null], fields: { addr: account.address }, press: 'go' });
+  assert.equal(check.loads, 5);
   assert.match(check.text, /Nothing was sent in clear/);
+  assert.equal(check.hosts.length, 2, 'a silent tunnel is asked once');
+  assert.notEqual(check.hosts[0], check.hosts[1], 'the next tunnel asks the other node');
+});
+
+test('a tunnel that never says whether it opened is given up on', async () => {
+  const v = await visit({ tunnels: ['hangs', () => ({ ip: '198.51.100.7' })], press: 'ip', quick: true });
+  assert.equal(v.state, 'ok', v.log);
+  assert.equal(v.loads, 2);
+  assert.match(v.log, /did not open within 75 s/);
 });
 
 test('the recorded numbers on the page are the ones in the routing report', async () => {
