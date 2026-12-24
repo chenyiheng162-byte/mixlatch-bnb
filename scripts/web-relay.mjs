@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let url = process.env.DEMO;
 let server;
 if (!url) {
-  const files = { '/': ['index.html', 'text/html'], '/dist/app.js': ['dist/app.js', 'text/javascript'] };
+  const files = { '/': ['index.html', 'text/html'], '/tunnel.html': ['tunnel.html', 'text/html'], '/dist/page.js': ['dist/page.js', 'text/javascript'], '/dist/tunnel.js': ['dist/tunnel.js', 'text/javascript'] };
   server = createServer((req, res) => {
     const file = files[req.url];
     if (!file) return res.writeHead(404).end();
@@ -52,7 +52,7 @@ try {
   await send('Page.navigate', { url });
   for (let i = 0; i < 240 && !(await js(`!!document.querySelector('#send')?.onclick`)); i++) await sleep(500);
   await js(`document.querySelector('#raw').value = ${JSON.stringify(raw)}; document.querySelector('#send').click()`);
-  // the page may reload itself for a new tunnel, up to three in all
+  // the page may try up to six tunnels
   let state;
   for (let i = 0; i < 1800 && state !== 'ok' && state !== 'fail'; i++) { await sleep(500); state = await js(`document.querySelector('#relay')?.dataset.state`); }
   console.log(await js(`document.querySelector('#log').textContent`));

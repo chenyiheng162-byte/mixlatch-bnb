@@ -1,5 +1,5 @@
-// Runs the web page's own script (web/app.mjs) against a small stand-in for the browser and a
-// scripted mixnet, to check what a visitor is told and when the page moves to a new tunnel.
+// Runs the web page's own scripts (web/app.mjs, web/race.mjs) against a small stand-in for the
+// browser and scripted tunnels, to check what a visitor is told and which tunnels are used.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -7,77 +7,151 @@ import { build } from 'esbuild';
 import { keccak256 } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
-const { outputFiles } = await build({
-  entryPoints: [new URL('../web/app.mjs', import.meta.url).pathname], bundle: true, format: 'iife', write: false, conditions: ['browser'],
-  plugins: [{ name: 'fake-mixnet', setup: (b) => {
-    b.onResolve({ filter: /mixnet\.mjs$/ }, () => ({ path: 'mixnet', namespace: 'fake' }));
-    b.onLoad({ filter: /.*/, namespace: 'fake' }, () => ({ contents: 'export const openMixnet = () => fakeMixnet();' }));
-  } }],
-});
+const { outputFiles } = await build({ entryPoints: [new URL('../web/app.mjs', import.meta.url).pathname], bundle: true, format: 'iife', write: false, conditions: ['browser'] });
 const script = outputFiles[0].text;
 const account = privateKeyToAccount(generatePrivateKey());
 const sign = (chainId) => account.signTransaction({ type: 'legacy', chainId, nonce: 0, to: account.address, value: 0n, gas: 21_000n, gasPrice: 1n });
-const answer = (body) => new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, ...body }));
+const answer = (body) => (body instanceof Response ? body : new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, ...body })));
 
-// tunnels: what each page load's tunnel does; null = it does not open, else (method) => reply body or a throw
-async function visit({ tunnels, fields = {}, press }) {
-  const store = new Map();
-  const seen = { opened: 0, loads: 0, sent: [] };
-  let el;
-  const load = () => {
-    seen.loads++;
-    const make = () => ({ dataset: {}, value: '', textContent: '', kids: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; } });
-    el = Object.fromEntries(['go', 'leak', 'ip', 'send', 'status', 'result', 'bypass', 'source', 'relay', 'raw', 'chain', 'addr', 'log'].map((id) => [id, make()]));
-    el.chain.value = 'bsc-testnet';
-    const tunnel = tunnels[seen.loads - 1];
-    const fakeMixnet = async () => {
-      seen.opened++;
+// tunnels: what the tunnel in each frame does, in the order the frames are opened. null = it does
+// not open, 'hangs' = it never says, else (method) => reply body or a throw.
+// The 20 s before another tunnel joins pass in 5 ms, unless `alone` keeps them out of reach.
+// quick: the page's limits of a minute or more pass in 20 ms
+async function visit({ tunnels, fields = {}, press, quick = false, online = true, alone = false, again }) {
+  const seen = { opened: 0, most: 0, frames: new Set(), sent: [], asked: [] };
+  const make = () => ({ dataset: {}, value: '', textContent: '', kids: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, remove() { seen.frames.delete(this); } });
+  const el = Object.fromEntries(['go', 'leak', 'ip', 'send', 'status', 'result', 'bypass', 'source', 'relay', 'raw', 'chain', 'addr', 'log'].map((id) => [id, make()]));
+  el.chain.value = 'bsc-testnet';
+  const body = { append(frame) {
+    assert.equal(frame.src, 'tunnel.html');
+    const n = ++seen.opened;
+    const tunnel = tunnels[n - 1];
+    seen.frames.add(frame);
+    seen.most = Math.max(seen.most, seen.frames.size);
+    frame.contentWindow = { openTunnel: async () => {
       if (!tunnel) throw new Error('operation timed out');
+      if (tunnel === 'hangs') return new Promise(() => {});
       return { fetch: async (url, init) => {
-        if (!init) return answer(tunnel('ip'));
-        const { method, params } = JSON.parse(init.body);
+        const { method, params } = init ? JSON.parse(init.body) : { method: 'ip' };
+        seen.asked.push([n, method, new URL(url).host]);
         if (method === 'eth_sendRawTransaction') seen.sent.push(params[0]);
-        return answer(tunnel(method));
+        return answer(await tunnel(method));
       } };
-    };
-    const document = { getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.leak, el.ip, el.send] };
-    const sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
-    new Function('document', 'sessionStorage', 'location', 'navigator', 'fetch', 'fakeMixnet', script)(
-      document, sessionStorage, { reload: () => setImmediate(load) }, { onLine: true }, async () => answer({ ip: '192.0.2.1' }), fakeMixnet);
-  };
-  load();
+    } };
+    setImmediate(() => frame.onload());
+  } };
+  const document = { body, getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.leak, el.ip, el.send] };
+  new Function('document', 'navigator', 'indexedDB', 'fetch', 'setTimeout', 'setInterval', script)(
+    document, { onLine: online }, {}, async () => answer({ ip: '192.0.2.1' }), quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : setTimeout,
+    (f, ms) => setInterval(f, ms === 20_000 && !alone ? 5 : ms));
   Object.entries(fields).forEach(([id, value]) => { el[id].value = value; });
   el[press].onclick();
   const box = { send: 'relay', go: 'status', ip: 'source' }[press];
-  for (let i = 0; i < 500 && !['ok', 'fail'].includes(el[box].dataset.state); i++) await new Promise((r) => setTimeout(r, 10));
-  return { ...seen, state: el[box].dataset.state, text: el[box].textContent, links: el[box].kids, log: el.log.textContent, raw: el.raw.value, disabled: el.send.disabled, stored: store.size };
+  const settled = async () => { for (let i = 0; i < 500 && !['ok', 'fail'].includes(el[box].dataset.state); i++) await new Promise((r) => setTimeout(r, 10)); };
+  await settled();
+  if (again) { again(); el[press].onclick(); await settled(); }
+  await new Promise((r) => setTimeout(r, 5));
+  return { ...seen, left: seen.frames.size, state: el[box].dataset.state, text: el[box].textContent, links: el[box].kids, log: el.log.textContent, raw: el.raw.value, disabled: el.send.disabled };
 }
+const after = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
 const silent = () => { throw new Error('timeout'); };
 const raw = await sign(97);
 const mines = (method) => (method === 'eth_sendRawTransaction' ? { result: keccak256(raw) } : { result: { blockNumber: '0x10', status: '0x1', gasUsed: '0x5208' } });
+const refuses = (message) => () => ({ error: { code: -32000, message } });
 
-test('relay: a tunnel that does not open and one that goes silent lead to the next, with the same bytes', async () => {
-  const v = await visit({ tunnels: [null, silent, mines], fields: { raw }, press: 'send' });
+test('a tunnel that answers in time stays the only one', async () => {
+  const v = await visit({ tunnels: [mines, mines, mines], fields: { raw }, press: 'send', alone: true });
+  assert.equal(v.state, 'ok', v.log);
+  assert.equal(v.opened, 1);
+  assert.deepEqual(v.sent, [raw]);
+});
+
+test('slow tunnels are joined by up to two more, the first answer is used and the others are closed', async () => {
+  const slow = (method) => after(200, mines(method));
+  const v = await visit({ tunnels: [slow, 'hangs', mines, mines], fields: { raw }, press: 'send' });
   assert.equal(v.state, 'ok', v.log);
   assert.match(v.text, /Mined in block 16/);
-  assert.equal(v.loads, 3);
+  assert.equal(v.opened, 3);
+  assert.equal(v.most, 3);
+  assert.equal(v.left, 1, 'only the winner stays');
   assert.deepEqual([...new Set(v.sent)], [raw]);
+  assert.deepEqual(v.asked.filter(([, method]) => method === 'eth_getTransactionReceipt').map(([n]) => n), [3]);
+  assert.equal(new Set(v.asked.map(([, , host]) => host)).size, 1, 'one node is enough while the first tunnels work');
   assert.match(v.links[1], /explorer sees your IP address/);
-  assert.equal(v.stored, 0, 'the signed bytes do not stay in session storage');
   assert.equal(v.disabled, false);
 });
 
-test('relay: three tunnels at most, and the message fits what may have happened', async () => {
-  const none = await visit({ tunnels: [null, null, null, mines], fields: { raw }, press: 'send' });
-  assert.equal(none.loads, 3);
-  assert.match(none.text, /operation timed out\. Nothing was sent/);
-  const lost = await visit({ tunnels: [silent, null, null], fields: { raw }, press: 'send' });
+test('a tunnel that does not open, stays silent or never says is replaced, and a silent one is asked once', async () => {
+  const v = await visit({ tunnels: [null, silent, 'hangs', 'hangs', 'hangs', mines], fields: { raw }, press: 'send', quick: true });
+  assert.equal(v.state, 'ok', v.log);
+  assert.equal(v.most, 3, 'never more than three at a time');
+  assert.equal(v.asked.filter(([n]) => n === 2).length, 1);
+  assert.notEqual(v.asked.find(([n]) => n === 6)[2], v.asked.find(([n]) => n === 2)[2], 'a later tunnel asks the other node');
+  assert.match(v.log, /tunnel 3: dropped, did not open within 75 s/);
+});
+
+test('an open tunnel is used again, and one that has died since leads to a new race', async () => {
+  let dead = false;
+  const dies = (method) => { if (dead) silent(); return mines(method); };
+  const v = await visit({ tunnels: [dies, mines], fields: { raw }, press: 'send', alone: true, again: () => { dead = true; } });
+  assert.equal(v.state, 'ok', v.log);
+  assert.deepEqual(v.sent, [raw, raw, raw]);
+  assert.equal(v.opened, 2);
+  assert.equal(v.left, 1);
+});
+
+test('an open tunnel that has gone quiet gets company like a new one, instead of being waited for alone', async () => {
+  let quiet = false;
+  const v = await visit({ tunnels: [(method) => (quiet ? new Promise(() => {}) : mines(method)), mines], fields: { raw }, press: 'send', again: () => { quiet = true; } });
+  assert.equal(v.state, 'ok', v.log);
+  assert.equal(v.opened, 2);
+  assert.equal(v.left, 1);
+  assert.match(v.log, /tunnel 2: answered first, closing 1 other/);
+});
+
+test('relay: when the exit dies while waiting for the block, it is asked once and another tunnel finds the receipt', async () => {
+  const dies = (method) => (method === 'eth_getTransactionReceipt' ? silent() : mines(method));
+  const v = await visit({ tunnels: [dies, mines], fields: { raw }, press: 'send', alone: true });
+  assert.equal(v.state, 'ok', v.log);
+  assert.match(v.text, /Mined in block 16/);
+  assert.equal(v.asked.filter(([n, method]) => n === 1 && method === 'eth_getTransactionReceipt').length, 1);
+  assert.deepEqual(v.sent, [raw], 'accepted once is enough');
+});
+
+test('a node that turns the request down does not cost the tunnel: the next node is asked through it', async () => {
+  let first = true;
+  const busy = (method) => { if (first) { first = false; return new Response('', { status: 429 }); } return mines(method); };
+  const v = await visit({ tunnels: [busy, mines], fields: { raw }, press: 'send', alone: true });
+  assert.equal(v.state, 'ok', v.log);
+  assert.equal(v.opened, 1);
+  assert.equal(new Set(v.asked.slice(0, 2).map(([, , host]) => host)).size, 2);
+});
+
+test('a reply that stops halfway counts as silence, so the page still comes to an end', async () => {
+  const stalls = () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"jsonrpc"')); } }));
+  const v = await visit({ tunnels: [stalls, null, null, null, null, null], fields: { raw }, press: 'send', quick: true });
+  assert.equal(v.state, 'fail', v.log);
+  assert.equal(v.asked.length, 1);
+  assert.match(v.text, /may still have been sent/);
+});
+
+test('relay: six tunnels at most, and the message fits what may have happened', async () => {
+  const none = await visit({ tunnels: [null, null, null, null, null, null, mines], fields: { raw }, press: 'send' });
+  assert.equal(none.opened, 6);
+  assert.equal(none.left, 0);
+  assert.match(none.text, /operation timed out\)\. Nothing was sent/);
+  const lost = await visit({ tunnels: [silent, null, null, null, null, null], fields: { raw }, press: 'send' });
   assert.match(lost.text, /may still have been sent/, 'the first tunnel may have delivered it');
+  const overtaken = await visit({ tunnels: [() => after(50, { error: { code: -32000, message: 'nonce too low' } }), () => new Promise(() => {}), 'hangs'], fields: { raw }, press: 'send' });
+  assert.match(overtaken.text, /may still have been sent/, 'another tunnel may have delivered it');
+  const offline = await visit({ tunnels: [mines], fields: { raw }, press: 'send', online: false });
+  assert.equal(offline.opened, 0);
+  assert.match(offline.text, /offline\. Nothing was sent/);
 });
 
 test('relay: an answer from the node is final and is reported as a refusal', async () => {
-  const v = await visit({ tunnels: [() => ({ error: { code: -32000, message: 'insufficient funds for gas * price + value' } })], fields: { raw }, press: 'send' });
-  assert.equal(v.loads, 1);
+  const v = await visit({ tunnels: [refuses('insufficient funds for gas * price + value'), 'hangs', 'hangs'], fields: { raw }, press: 'send' });
+  assert.equal(v.opened, 1);
   assert.match(v.text, /^The node refused it: insufficient funds/);
 });
 
@@ -92,13 +166,26 @@ test('relay: mainnet, unprotected legacy transactions and keys never open a tunn
   }
 });
 
-test('wallet check and IP comparison also move on to a new tunnel', async () => {
-  const ip = await visit({ tunnels: [null, () => ({ ip: '198.51.100.7' })], press: 'ip' });
+test('IP comparison and wallet check use the same race', async () => {
+  const ip = await visit({ tunnels: [null, () => ({ ip: '198.51.100.7' }), 'hangs', 'hangs'], press: 'ip' });
   assert.equal(ip.state, 'ok', ip.log);
   assert.match(ip.text, /The addresses differ/);
-  const check = await visit({ tunnels: [null, silent, null], fields: { addr: account.address }, press: 'go' });
-  assert.equal(check.loads, 3);
+  const check = await visit({ tunnels: [null, silent, null, silent, null, null], fields: { addr: account.address }, press: 'go' });
+  assert.equal(check.opened, 6);
   assert.match(check.text, /Nothing was sent in clear/);
+  assert.equal(new Set(check.asked.map(([, , host]) => host)).size, 2, 'tunnels 4 to 6 ask the other node');
+});
+
+test('the page and the tunnel frame allow no RPC host, and no more than the single page did', async () => {
+  const before = { 'default-src': "'self'", 'script-src': "'self' 'wasm-unsafe-eval' blob:", 'worker-src': "'self' blob:", 'style-src': "'self' 'unsafe-inline'", 'connect-src': "'self' blob: data: https://validator.nymtech.net https://api.ipify.org wss:" };
+  for (const file of ['index.html', 'tunnel.html']) {
+    const html = await readFile(new URL(`../web/${file}`, import.meta.url), 'utf8');
+    for (const part of html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1].split('; ')) {
+      const [name, ...sources] = part.split(' ');
+      for (const source of sources) assert.ok(before[name]?.split(' ').includes(source), `${file}: ${name} ${source}`);
+    }
+    assert.match(html, /default-src 'self';.*connect-src /);
+  }
 });
 
 test('the recorded numbers on the page are the ones in the routing report', async () => {
