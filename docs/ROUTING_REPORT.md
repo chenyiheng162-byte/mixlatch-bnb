@@ -108,6 +108,18 @@ node scripts/latency-summary.mjs --write  # recomputes the block below from all 
 | BSC testnet eth_getTransactionReceipt | bsc-testnet-dataseed.bnbchain.org | 178 | 1391 | 3389 | 60/60 (100.0%) |
 | BSC testnet eth_gasPrice | bsc-testnet-dataseed.bnbchain.org | 177 | 1561 | 3805 | 60/60 (100.0%) |
 | BSC testnet eth_getLogs (latest block) | bsc-testnet-rpc.publicnode.com | 194 | 1318 | 9067 | 60/60 (100.0%) |
+
+Median mixnet ms per tunnel, to show how much the exit matters:
+
+| Flow | 128.127.180.203 (12:11) | 193.24.209.226 (12:19) | 195.35.2.96 (12:26) |
+|---|---|---|---|
+| BSC testnet eth_call (wallet status) | 2777 | 2666 | 3585 |
+| BSC mainnet eth_call (wallet status) | 3300 | 2411 | 3865 |
+| opBNB eth_call (wallet status) | 2675 | 3279 | 3506 |
+| BSC testnet eth_getTransactionCount (signing preflight) | 1341 | 1319 | 1758 |
+| BSC testnet eth_getTransactionReceipt | 1525 | 1109 | 1431 |
+| BSC testnet eth_gasPrice | 1486 | 1351 | 2133 |
+| BSC testnet eth_getLogs (latest block) | 1314 | 1168 | 1504 |
 <!-- latency:end -->
 
 How to read it:
@@ -194,7 +206,16 @@ An earlier run with an empty wallet stopped before signing, as it should ([sign-
 
 ## Relay from the web page
 
-The demo's "Relay through mixnet" box was driven in headless Chrome with [`scripts/web-relay.mjs`](../scripts/web-relay.mjs) on 2026-12-24 ([web-relay-run.txt](web-relay-run.txt)). The bytes pasted were those of run 3 above, already mined, so this is a replay and nothing new reached the chain: the node's answer through the mixnet was followed by the receipt for the same hash. On the first tunnel all four send attempts timed out (the page said it was not confirmed); on a second tunnel the page showed the block, 42 s after the click including tunnel setup. A transaction signed for chain 56 and a legacy one without a chain id were refused with no tunnel opened.
+The demo's "Relay through mixnet" box was driven in headless Chrome with [`scripts/web-relay.mjs`](../scripts/web-relay.mjs) on 2026-12-24 ([web-relay-run.txt](web-relay-run.txt)). The bytes pasted were those of run 3 above, already mined, so these are replays: the node's answer through the mixnet was followed by the receipt for the same hash.
+
+| Run | What happened | Page result |
+|---|---|---|
+| 1 | Silent exit: all four send attempts timed out. The page did not yet change tunnels by itself | "Not confirmed" after 251 s |
+| 2 | New tunnel after a reload by hand | Block shown 42 s after the click |
+| 3 | Current page | Block shown after 28 s |
+| 4 | Current page, first tunnel made to fail on purpose by the test | Page moved to tunnel 2 by itself, block shown after 30 s |
+
+No new transaction has been sent from the box yet. A transaction signed for chain 56 and a legacy one without a chain id were refused with no tunnel opened. When the node rejects a transaction, the page says so instead of "may have been sent". [`test/web.test.mjs`](../test/web.test.mjs) runs the page's own script against a scripted mixnet for all of these cases.
 
 ## BEP-20 read through Multicall3
 

@@ -39,6 +39,7 @@ export function tables(rounds) {
   const rows = summarize(rounds);
   const total = (key) => rows.reduce((n, r) => n + r[key], 0);
   const exits = new Set(rounds.map((r) => r.exitIp).filter(Boolean));
+  const up = rounds.filter((r) => r.setupMs != null);
   const pct = (a, b) => b ? `${((100 * a) / b).toFixed(1)}%` : '-';
   return [
     `${rounds.length} tunnels tried, ${rounds.filter((r) => r.setupMs != null).length} came up, ${exits.size} different exit addresses. Mixnet requests: ${total('ok')} succeeded of ${total('attempted')} attempted (${pct(total('ok'), total('attempted'))}); ${total('planned')} were planned.`,
@@ -54,6 +55,12 @@ export function tables(rounds) {
     '| Flow | Host | Direct median ms | Mixnet median ms | Mixnet p95 ms | Mixnet succeeded |',
     '|---|---|---|---|---|---|',
     ...rows.map((r) => `| ${r.name} | ${r.host} | ${cell(r.direct)} | ${cell(r.median)} | ${cell(r.p95)} | ${r.ok}/${r.attempted} (${pct(r.ok, r.attempted)}) |`),
+    '',
+    'Median mixnet ms per tunnel, to show how much the exit matters:',
+    '',
+    `| Flow | ${up.map((r) => `${r.exitIp ?? 'exit unknown'} (${r.at.slice(11, 16)})`).join(' | ')} |`,
+    `|---|${up.map(() => '---|').join('')}`,
+    ...rows.map(({ name }) => `| ${name} | ${up.map((r) => cell(median((r.flows[name]?.mix ?? []).filter((x) => x.ok).map((x) => x.ms)))).join(' | ')} |`),
   ].join('\n').replace(/[\r\t]/g, ' ');
 }
 

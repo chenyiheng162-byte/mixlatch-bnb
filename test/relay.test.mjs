@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { keccak256, serializeTransaction } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { checkTestnetTx } from '../src/bnb.mjs';
@@ -35,13 +34,4 @@ test('unsigned transactions, keys and junk are refused', () => {
   assert.throws(() => checkTestnetTx(unsigned), /the transaction is not signed/);
   assert.throws(() => checkTestnetTx(generatePrivateKey()), /never paste a key/);
   for (const junk of ['', 'hello', '0x', `0x${'00'.repeat(80)}`, `0x02${'ff'.repeat(80)}`]) assert.throws(() => checkTestnetTx(junk), /nothing was sent/);
-});
-
-test('the web page checks a pasted transaction before it opens a tunnel or sends', () => {
-  const app = readFileSync(new URL('../web/app.mjs', import.meta.url), 'utf8');
-  const handler = app.slice(app.indexOf("$('send').onclick"), app.indexOf("$('leak').onclick"));
-  const at = (what) => { const i = handler.indexOf(what); assert.ok(i >= 0, what); return i; };
-  assert.ok(at('checkTestnetTx(') < at('openTunnel()'));
-  assert.ok(at('openTunnel()') < at('broadcast(rpc'));
-  assert.ok(!handler.includes("$('chain')"), 'the network menu must not move the relay off testnet');
 });

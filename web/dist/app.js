@@ -1173,8 +1173,8 @@ var init_encoding = __esm({
       }
     };
     RlpNonCanonicalError = class extends BaseError2 {
-      constructor({ reason }) {
-        super(`RLP payload is not canonically encoded: ${reason}.`, {
+      constructor({ reason: reason2 }) {
+        super(`RLP payload is not canonically encoded: ${reason2}.`, {
           name: "RlpNonCanonicalError"
         });
       }
@@ -5050,7 +5050,22 @@ var busy = (on) => {
 };
 var MAX_TUNNELS = 3;
 var RESUME = "mixlatch-resume";
+var label = (run) => run > 1 ? `Tunnel ${run} of ${MAX_TUNNELS}: ` : "";
+var reason = (e) => String(e?.message ?? e).replace(/[\s.;]+$/, "");
+function nextTunnel(action, run, state) {
+  if (run >= MAX_TUNNELS || !navigator.onLine) return false;
+  log(`reloading the page for tunnel ${run + 1} of ${MAX_TUNNELS}; nothing was sent in clear`);
+  try {
+    sessionStorage.setItem(RESUME, JSON.stringify({ action, run: run + 1, lines, ...state }));
+  } catch {
+    return false;
+  }
+  location.reload();
+  return true;
+}
 $("go").onclick = () => check();
+$("send").onclick = () => relay();
+$("ip").onclick = () => compare();
 async function check({ run = 1, started = Date.now() } = {}) {
   const chain = $("chain").value;
   $("result").hidden = true;
@@ -5063,10 +5078,11 @@ async function check({ run = 1, started = Date.now() } = {}) {
   busy(true);
   const elapsed = () => `${Math.round((Date.now() - started) / 1e3)} s`;
   let step = "Connecting to the mixnet";
-  const tick = () => show("status", "busy", `${run > 1 ? `Tunnel ${run} of ${MAX_TUNNELS}: ` : ""}${step}\u2026 ${elapsed()} elapsed`);
+  const tick = () => show("status", "busy", `${label(run)}${step}\u2026 ${elapsed()} elapsed`);
   tick();
   const timer = setInterval(tick, 500);
   let connected = false;
+  let leaving = false;
   try {
     const net = await openTunnel();
     connected = true;
@@ -5081,28 +5097,24 @@ async function check({ run = 1, started = Date.now() } = {}) {
     show("status", "ok", `Success in ${elapsed()}, through the mixnet.`);
   } catch (e) {
     log(`failed: ${e.message ?? e}`);
-    if (run < MAX_TUNNELS && navigator.onLine && (!connected || e instanceof MixRouteError)) {
-      log(`reloading the page for tunnel ${run + 1} of ${MAX_TUNNELS}; nothing was sent in clear`);
-      try {
-        sessionStorage.setItem(RESUME, JSON.stringify({ run: run + 1, started, chain, who, lines }));
-        location.reload();
-        return;
-      } catch {
-      }
-    }
-    show("status", "fail", `Failed after ${elapsed()}: ${String(e.message ?? e).replace(/[\s.;]+$/, "")}. Nothing was sent in clear. ${connected ? "Try again, or reload the page for a new tunnel." : "Reload the page to try a new tunnel."}`);
+    if (!connected || e instanceof MixRouteError) leaving = nextTunnel("check", run, { started, chain, who });
+    if (leaving) return;
+    show("status", "fail", `Failed after ${elapsed()}: ${reason(e)}. Nothing was sent in clear. ${connected ? "Try again, or reload the page for a new tunnel." : "Reload the page to try a new tunnel."}`);
   } finally {
     clearInterval(timer);
-    busy(false);
+    if (!leaving) busy(false);
   }
 }
-var rpcFor = (chain, net, attempts) => createMixRpc({
+var rpcFor = (chain, net, attempts, seen) => createMixRpc({
   endpoints: CHAINS[chain].endpoints,
   fetch: net.fetch,
   attempts,
-  onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? "ok" : a.error} (${a.ms} ms)`)
+  onAttempt: (a) => {
+    log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? "answered" : a.error} (${a.ms} ms)`);
+    seen?.(a);
+  }
 });
-$("send").onclick = async () => {
+async function relay({ run = 1, started = Date.now(), unsure = false } = {}) {
   let tx;
   try {
     tx = checkTestnetTx($("raw").value);
@@ -5111,33 +5123,46 @@ $("send").onclick = async () => {
     return show("relay", "fail", `Refused: ${e.message}.`);
   }
   busy(true);
-  const started = Date.now();
   const elapsed = () => `${Math.round((Date.now() - started) / 1e3)} s`;
   let step = "Connecting to the mixnet";
-  const tick = () => show("relay", "busy", `${step}\u2026 ${elapsed()} elapsed`);
+  const tick = () => show("relay", "busy", `${label(run)}${step}\u2026 ${elapsed()} elapsed`);
   tick();
   const timer = setInterval(tick, 500);
-  let sending = false;
-  const link = () => Object.assign(document.createElement("a"), { href: `https://testnet.bscscan.com/tx/${tx.hash}`, textContent: tx.hash, rel: "noreferrer", target: "_blank" });
+  let connected = false;
+  let leaving = false;
+  const link = () => $("relay").append(
+    Object.assign(document.createElement("a"), { href: `https://testnet.bscscan.com/tx/${tx.hash}`, textContent: tx.hash, rel: "noreferrer", target: "_blank" }),
+    " (this link opens over your normal connection, so the explorer sees your IP address)"
+  );
   try {
-    const rpc = rpcFor("bsc-testnet", await openTunnel());
+    const net = await openTunnel();
+    connected = true;
     step = "Tunnel ready, relaying";
-    sending = true;
+    const rpc = rpcFor("bsc-testnet", net, 2, (a) => {
+      if (!a.ok && a.method === "eth_sendRawTransaction") unsure = true;
+    });
     await broadcast(rpc, tx.raw);
+    unsure = true;
     step = "Accepted by the node, waiting for a block";
     const r = await waitForReceipt(rpc, tx.hash);
     log(JSON.stringify(r, null, 2));
     show("relay", r.success ? "ok" : "fail", `${r.success ? "Mined" : "Mined but reverted"} in block ${r.block}, relayed through the mixnet in ${elapsed()}. `);
-    $("relay").append(link());
+    link();
   } catch (e) {
-    log(`relay failed: ${e.message}`);
-    show("relay", "fail", `Not confirmed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, "")}. ${sending ? "It may still have been sent; relaying the same bytes again cannot pay twice. " : "Nothing was sent. Reload the page to try a new tunnel. "}`);
-    if (sending) $("relay").append(link());
+    log(`relay failed: ${e?.message ?? e}`);
+    if (connected && e instanceof MixRouteError) unsure = true;
+    if (!connected || e instanceof MixRouteError) leaving = nextTunnel("relay", run, { started, unsure, raw: tx.raw });
+    if (leaving) return;
+    if (unsure) {
+      show("relay", "fail", `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent; relaying the same bytes again cannot pay twice. `);
+      link();
+    } else if (connected) show("relay", "fail", `The node refused it: ${reason(e)}.`);
+    else show("relay", "fail", `Failed after ${elapsed()}: ${reason(e)}. Nothing was sent. Reload the page to try a new tunnel.`);
   } finally {
     clearInterval(timer);
-    busy(false);
+    if (!leaving) busy(false);
   }
-};
+}
 $("leak").onclick = async () => {
   const url = CHAINS[$("chain").value].endpoints[0];
   try {
@@ -5164,25 +5189,29 @@ var askIp = async (via) => {
     clearTimeout(timer);
   }
 };
-$("ip").onclick = async () => {
+async function compare({ run = 1 } = {}) {
   busy(true);
+  let direct;
+  let leaving = false;
   try {
-    show("source", "busy", "Asking api.ipify.org directly\u2026");
-    const direct = await askIp((u) => fetch(u));
+    show("source", "busy", `${label(run)}Asking api.ipify.org directly\u2026`);
+    direct = await askIp((u) => fetch(u));
     log(`api.ipify.org directly: answered in ${direct.ms} ms`);
-    show("source", "busy", "Asking again through the mixnet (opening a tunnel first if needed)\u2026");
+    show("source", "busy", `${label(run)}Asking again through the mixnet (opening a tunnel first if needed)\u2026`);
     const net = await openTunnel();
     const mixed = await askIp((u) => net.fetch(u));
     log(`api.ipify.org via mixnet: answered in ${mixed.ms} ms`);
     const differ = direct.ip !== mixed.ip;
     show("source", differ ? "ok" : "fail", `Seen directly: ${direct.ip} (${direct.ms} ms). Seen through the mixnet: ${mixed.ip} (${mixed.ms} ms). ${differ ? "The addresses differ." : "The addresses are the SAME."}`);
   } catch (e) {
-    log(`IP comparison failed: ${e.message}`);
-    show("source", "fail", `IP comparison failed: ${e.message}. Reload the page to try a new tunnel.`);
+    log(`IP comparison failed: ${e?.message ?? e}`);
+    if (direct) leaving = nextTunnel("compare", run);
+    if (leaving) return;
+    show("source", "fail", `IP comparison failed: ${reason(e)}. ${direct ? "Reload the page to try a new tunnel." : "The direct request got no answer; no tunnel was used."}`);
   } finally {
-    busy(false);
+    if (!leaving) busy(false);
   }
-};
+}
 for (const b of document.querySelectorAll("button")) b.disabled = false;
 show("status", "idle", "Ready. No tunnel yet.");
 var resume;
@@ -5192,10 +5221,16 @@ try {
 } catch {
 }
 if (resume) {
-  $("chain").value = resume.chain;
-  $("addr").value = resume.who;
   lines = resume.lines;
-  check(resume);
+  if (resume.action === "relay") {
+    $("raw").value = resume.raw;
+    relay(resume);
+  } else if (resume.action === "compare") compare(resume);
+  else {
+    $("chain").value = resume.chain;
+    $("addr").value = resume.who;
+    check(resume);
+  }
 }
 /*! Bundled license information:
 

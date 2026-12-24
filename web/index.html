@@ -54,7 +54,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <div id="source" class="box" role="status" hidden></div>
 
 <h2>Relay a signed transaction (BSC testnet only)</h2>
-<p class="muted">Sign a transaction in your own wallet or script and paste the raw bytes here. The page relays it through the mixnet and waits for the block. It takes no private key. Mainnet transactions, and legacy transactions without a chain id, are refused before anything is sent. The RPC node and the public chain still see the transaction.</p>
+<p class="muted">Sign a transaction in your own wallet or script and paste the raw bytes here. The page relays it through the mixnet and waits for the block. It takes no private key. Mainnet transactions, and legacy transactions without a chain id, are refused before anything is sent. If a tunnel fails, the page reloads and relays the same bytes through a new one. The RPC node and the public chain still see the transaction.</p>
 <label>Signed raw transaction <textarea id="raw" rows="4" placeholder="0x…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
 <div class="buttons"><button id="send" type="button" disabled>Relay through mixnet</button></div>
 <div id="relay" class="box" role="status" hidden></div>
