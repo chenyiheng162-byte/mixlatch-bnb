@@ -17,10 +17,10 @@ const answer = (body) => (body instanceof Response ? body : new Response(JSON.st
 // not open, 'hangs' = it never says, else (method) => reply body or a throw.
 // The 20 s before another tunnel joins pass in 5 ms, unless `alone` keeps them out of reach.
 // quick: the page's limits of a minute or more pass in 20 ms
-async function visit({ tunnels, fields = {}, press, quick = false, online = true, alone = false, again }) {
+async function visit({ tunnels, fields = {}, press, failure = 'operation timed out', quick = false, online = true, alone = false, again }) {
   const seen = { opened: 0, most: 0, frames: new Set(), sent: [], asked: [] };
-  const make = () => ({ dataset: {}, value: '', textContent: '', kids: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, remove() { seen.frames.delete(this); } });
-  const el = Object.fromEntries(['go', 'leak', 'ip', 'send', 'status', 'result', 'bypass', 'source', 'relay', 'raw', 'chain', 'addr', 'log'].map((id) => [id, make()]));
+  const make = () => ({ dataset: {}, value: '', textContent: '', kids: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, after(n) { n.under = this; }, remove() { seen.frames.delete(this); } });
+  const el = Object.fromEntries(['go', 'leak', 'ip', 'send', 'status', 'result', 'bypass', 'source', 'relay', 'raw', 'chain', 'addr', 'log', 'recording', 'recording-note', 'player'].map((id) => [id, make()]));
   el.chain.value = 'bsc-testnet';
   const body = { append(frame) {
     assert.equal(frame.src, 'tunnel.html');
@@ -29,7 +29,7 @@ async function visit({ tunnels, fields = {}, press, quick = false, online = true
     seen.frames.add(frame);
     seen.most = Math.max(seen.most, seen.frames.size);
     frame.contentWindow = { openTunnel: async () => {
-      if (!tunnel) throw new Error('operation timed out');
+      if (!tunnel) throw new Error(failure);
       if (tunnel === 'hangs') return new Promise(() => {});
       return { fetch: async (url, init) => {
         const { method, params } = init ? JSON.parse(init.body) : { method: 'ip' };
@@ -42,7 +42,7 @@ async function visit({ tunnels, fields = {}, press, quick = false, online = true
   } };
   const document = { body, getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.leak, el.ip, el.send] };
   new Function('document', 'navigator', 'indexedDB', 'fetch', 'setTimeout', 'setInterval', script)(
-    document, { onLine: online }, {}, async () => answer({ ip: '192.0.2.1' }), quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : setTimeout,
+    document, { onLine: online }, {}, async () => answer({ ip: '192.0.2.1' }), quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : (f, ms) => setTimeout(f, ms === 30_000 ? 5 : ms), // 30 s: the note that points to the recording
     (f, ms) => setInterval(f, ms === 20_000 && !alone ? 5 : ms));
   Object.entries(fields).forEach(([id, value]) => { el[id].value = value; });
   el[press].onclick();
@@ -51,7 +51,8 @@ async function visit({ tunnels, fields = {}, press, quick = false, online = true
   await settled();
   if (again) { again(); el[press].onclick(); await settled(); }
   await new Promise((r) => setTimeout(r, 5));
-  return { ...seen, left: seen.frames.size, state: el[box].dataset.state, text: el[box].textContent, links: el[box].kids, log: el.log.textContent, raw: el.raw.value, disabled: el.send.disabled };
+  return { ...seen, left: seen.frames.size, state: el[box].dataset.state, text: el[box].textContent, links: el[box].kids, log: el.log.textContent, raw: el.raw.value, disabled: el.send.disabled,
+    recording: { hidden: el.recording.hidden, note: el['recording-note'].textContent, video: el.player.src, under: el.recording.under === el[box] } };
 }
 const after = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
 const silent = () => { throw new Error('timeout'); };
@@ -176,6 +177,35 @@ test('IP comparison and wallet check use the same race', async () => {
   assert.equal(new Set(check.asked.map(([, , host]) => host)).size, 2, 'tunnels 4 to 6 ask the other node');
 });
 
+test('when no tunnel gives an answer the visitor gets a plain reason and the recording; after an answer neither', async () => {
+  const nym = 'tunnel error: gateway selection error: experienced an issue with internal client components: ';
+  const gateway = `${nym}gateway client error (AU7HpPBMAdTQDkSM64spZYn4vxGZJoLTxzjgQrYDjfo7): `;
+  const none = [null, null, null, null, null, null];
+  for (const [press, fields] of [['go', { addr: account.address }], ['ip', {}], ['send', { raw }]]) {
+    const v = await visit({ tunnels: none, fields, press, failure: `${gateway}There was a network error: Connection closed normally` });
+    assert.match(v.text, /could not connect to a Nym entry gateway/);
+    assert.doesNotMatch(v.text, /AU7Hp/);
+    assert.match(v.log, /AU7Hp/, 'the log keeps the original error');
+    assert.equal(v.recording.hidden, false);
+    assert.equal(v.recording.under, true, 'next to the button that was pressed');
+    assert.match(v.recording.video, /^pitch\.mp4/);
+  }
+  const why = async (failure) => (await visit({ tunnels: none, fields: { addr: account.address }, press: 'go', failure })).text;
+  assert.match(await why(`${nym}failed to resolve a query to nym API: there was an issue with the REST request: error sending request`), /could not reach the Nym directory/);
+  const handshake = await why(`${gateway}Failed to finish registration handshake: error on the remote: timed out waiting for a handshake message`);
+  assert.match(handshake, /entry gateway did not finish the connection/);
+  assert.doesNotMatch(handshake, /AU7Hp|port 9001/);
+  const hangs = await visit({ tunnels: none.map(() => 'hangs'), fields: { addr: account.address }, press: 'go', quick: true });
+  assert.match(hangs.text, /did not open in time.*port 9001/);
+
+  const slow = await visit({ tunnels: [(method) => after(200, mines(method)), 'hangs', 'hangs'], fields: { raw }, press: 'send' });
+  assert.equal(slow.state, 'ok', slow.log);
+  assert.match(slow.recording.note, /longer than usual/, 'said while the page was waiting');
+  assert.equal(slow.recording.hidden, true);
+  const refused = await visit({ tunnels: [refuses('insufficient funds')], fields: { raw }, press: 'send' });
+  assert.equal(refused.recording.hidden, true, 'a refusal by the node is not a tunnel problem');
+});
+
 test('the page and the tunnel frame allow no RPC host, and no more than the single page did', async () => {
   const before = { 'default-src': "'self'", 'script-src': "'self' 'wasm-unsafe-eval' blob:", 'worker-src': "'self' blob:", 'style-src': "'self' 'unsafe-inline'", 'connect-src': "'self' blob: data: https://validator.nymtech.net https://api.ipify.org wss:" };
   for (const file of ['index.html', 'tunnel.html']) {
@@ -194,6 +224,10 @@ test('the recorded numbers on the page are the ones in the routing report', asyn
   const shown = page.match(/<dl id="evidence">([\s\S]*?)<\/dl>/)[1];
   const [, stopped, all] = shown.match(/stopped (\d+) of (\d+)/);
   assert.ok(report.includes(`The guard stopped ${stopped} of ${all}.`));
+  const [, ok, visits, median, slowest] = shown.match(/(\d+) of (\d+) visits on GitHub-hosted machines \(median ([\d.]+) s, slowest (\d+) s\)/);
+  assert.match(report, new RegExp(`\\| new \\| ${visits} \\| ${ok} \\(100%\\) \\| ${median} s \\| 0 \\| ${slowest} s \\|`));
+  const [, own, ownAll] = shown.match(/(\d+) of (\d+) from our own busy machine/);
+  assert.ok(report.includes(`${own} of the ${ownAll} visits`));
   const [, answered, sent, rate, exits] = shown.match(/(\d+) of (\d+) \((.+?)\), through (\d+) different/);
   const [, up, tried] = shown.match(/(\d+) of (\d+) came up/);
   assert.ok(report.includes(`${tried} tunnels tried, ${up} came up, ${exits} different exit addresses. Mixnet requests: ${answered} succeeded of ${sent} attempted (${rate})`));

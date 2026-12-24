@@ -1887,7 +1887,7 @@ var init_hashSignature = __esm({
 
 // node_modules/viem/_esm/utils/hash/normalizeSignature.js
 function normalizeSignature(signature) {
-  let active = true;
+  let active2 = true;
   let last = "";
   let level = 0;
   let result = "";
@@ -1895,12 +1895,12 @@ function normalizeSignature(signature) {
   for (let i = 0; i < signature.length; i++) {
     const char = signature[i];
     if (char === "(" || char === ")" || char === ",")
-      active = true;
+      active2 = true;
     if (char === "(")
       level++;
     if (char === ")")
       level--;
-    if (!active)
+    if (!active2)
       continue;
     const code = char.charCodeAt(0);
     const whitespace = code === 32 || (code < 33 || code > 126) && whitespaceRegex.test(char);
@@ -1919,7 +1919,7 @@ function normalizeSignature(signature) {
     if (whitespace) {
       if (last !== "," && last !== "(") {
         last = "";
-        active = false;
+        active2 = false;
       }
       continue;
     }
@@ -3604,9 +3604,9 @@ function toBlobs(parameters) {
       size: size_
     });
   const blobs = [];
-  let active = true;
+  let active2 = true;
   let position = 0;
-  while (active) {
+  while (active2) {
     const blob = createCursor(new Uint8Array(bytesPerBlob));
     let size2 = 0;
     while (size2 < fieldElementsPerBlob) {
@@ -3615,7 +3615,7 @@ function toBlobs(parameters) {
       blob.pushBytes(bytes);
       if (bytes.length < 31) {
         blob.pushByte(128);
-        active = false;
+        active2 = false;
         break;
       }
       size2++;
@@ -4646,7 +4646,25 @@ var show = (id, state, text) => {
   el.dataset.state = state;
   el.textContent = text;
 };
-var reason = (e) => String(e?.message ?? e).replace(/[\s.;]+$/, "");
+var PORT = "Gateways usually listen on port 9001, which a restricted network may block. Another network, such as a phone hotspot, may work";
+var reason = (e) => {
+  const text = String(e?.message ?? e).replace(/[\s.;]+$/, "");
+  if (/query to nym API/.test(text)) return "this browser could not reach the Nym directory (validator.nymtech.net), which lists the entry gateways. The network or a browser extension may be blocking it";
+  if (/gateway client error.*There was a network error/.test(text)) return `this browser could not connect to a Nym entry gateway. ${PORT}`;
+  if (/last one: did not open within/.test(text)) return `no mixnet tunnel gave an answer, and the last one did not open in time. ${PORT}`;
+  if (/gateway (client|selection) error/.test(text)) return "no mixnet tunnel gave an answer, and the last entry gateway did not finish the connection (its own error is in the request log)";
+  return text;
+};
+var SLOW_MS = 3e4;
+var active;
+var gaveUp = false;
+var recording = (note, play = false) => {
+  $(active).after($("recording"));
+  $("recording").hidden = false;
+  $("recording-note").textContent = note;
+  $("player").hidden = !play;
+  if (play) $("player").src = "pitch.mp4#t=12";
+};
 var rpcFor = (chain, tunnel) => createMixRpc({
   endpoints: CHAINS[chain].endpoints.map((_, i, all) => all[(i + Math.floor((tunnel.turn - 1) / LANES)) % all.length]),
   fetch: tunnel.net.fetch,
@@ -4663,7 +4681,11 @@ async function viaMixnet(step, action) {
   step(`${live ? "Asking through the open tunnel" : "Opening a mixnet tunnel and asking through it"}, with more tunnels alongside if it takes long`);
   const kept = live;
   live = void 0;
-  const { lane, value: answer } = await race({ log, ask, live: kept });
+  const { lane, value: answer } = await race({ log, ask, live: kept }).catch((e) => {
+    gaveUp = navigator.onLine;
+    if (gaveUp) recording("What a working run looks like, recorded on 24 December 2026 with the waiting cut out:", true);
+    throw e;
+  });
   live = lane;
   if (answer.error) throw answer.error;
   return answer.value;
@@ -4677,7 +4699,11 @@ async function run(box, work) {
     for (const id of ["go", "ip", "send"]) $(id).disabled = on;
   };
   busy(true);
+  active = box;
+  gaveUp = false;
+  $("recording").hidden = true;
   const timer = setInterval(tick, 500);
+  const slow = setTimeout(() => recording("This is taking longer than usual, and the page is still trying. If this network blocks port 9001, no tunnel will open. A working run, recorded earlier:"), SLOW_MS);
   try {
     await work((s) => {
       now = s;
@@ -4685,6 +4711,8 @@ async function run(box, work) {
     }, elapsed);
   } finally {
     clearInterval(timer);
+    clearTimeout(slow);
+    if (!gaveUp) $("recording").hidden = true;
     busy(false);
   }
 }

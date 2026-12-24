@@ -14,7 +14,7 @@ Run at 2026-12-23T20:36:07.727Z, Node v26.15.1, one machine, one tunnel, no HTTP
 | Direct RPC and echo requests made by this report before the tunnel | clearnet | Baselines for the IP and latency comparison only. The agent and demo do not make them. |
 | Nym topology refresh (`validator.nymtech.net:443`) while the tunnel is up | clearnet | The guard lets `*.nymtech.net` through. Not seen in this run's socket table; the watch run below made it about every five minutes. |
 | Programs talking to `mixlatch serve` | loopback | Does not leave the machine; what is forwarded goes through the mixnet. |
-| Loading the web demo (static files) | clearnet | The web host sees your IP. |
+| Loading the web demo (static files, and the recording if it is shown or opened) | clearnet | The web host sees your IP. |
 | Web demo, "Compare source IP" button: one request to `api.ipify.org` | clearnet, only when pressed | It is the direct half of the comparison. `api.ipify.org` sees your IP. |
 
 ### TCP connections actually opened
@@ -257,13 +257,25 @@ This is one window of four minutes from one hosting network, so it does not say 
 
 To repeat it: fork the repository, enable Actions and start the `web-check` workflow, or run `node scripts/web-check.mjs 5 out.json` with Chrome installed.
 
+## Networks that block the gateways
+
+The entry gateway is reached by WebSocket on a port of its own: on 2026-12-24 all 589 nodes that listed a secure WebSocket port in the Nym directory listed 9001. A network that lets only ordinary web ports through can load the page and the directory, but no tunnel opens. We **simulated** this in headless Chrome on one machine by sending every host except the page (and, in the first two rows, the directory) to a dead address with `--host-resolver-rules`, one run each:
+
+| Simulated network | Time until the page gave up, six tunnels | What it says |
+|---|---|---|
+| Gateways refuse the connection | 23 s | Could not connect to an entry gateway, port 9001 may be blocked |
+| Gateways never answer | 190 s | After 30 s: slower than usual, port 9001 may be blocked, link to the recording. At the end: the last tunnel did not open in time, port 9001 may be blocked |
+| Directory blocked too | 1 s | Could not reach the Nym directory |
+
+In all three the page ends with the [recorded run](https://chenyiheng162-byte.github.io/mixlatch-bnb/pitch.mp4) under the message, and the request is not sent any other way.
+
 ## BEP-20 read through Multicall3
 
 `node bin/mixlatch.mjs status bsc 0x000000000000000000000000000000000000dEaD` on 2026-12-24 (BSC mainnet, read only, TCP connections not recorded): one `eth_call` to Multicall3 through the mixnet returned chain id 56, block 141200324 and the BNB, USDT and USDC balances in 26636 ms, the first request of its tunnel; the guard refused no connection ([bep20-read-run.txt](bep20-read-run.txt)).
 
 ## Web page: one tunnel after another, or a second one beside a slow one
 
-Both versions of the page, served locally on GitHub-hosted runners, taking turns, one press of "Check through mixnet" per visit, 2026-12-24. "old" tries one tunnel after another; "new" is the page now published. Raw results: [web-race/](web-race/), [run](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/runs/51646348890). Repeat the table with `node scripts/web-race.mjs summary docs/web-race/*.json`.
+Both versions of the page, served locally on GitHub-hosted runners, taking turns, one press of "Check through mixnet" per visit, 2026-12-24. "old" tries one tunnel after another; "new" is the page now published, except that it has since been given messages and a recording for tunnels that are slow or do not open. Raw results: [web-race/](web-race/), [run](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/runs/51646348890). Repeat the table with `node scripts/web-race.mjs summary docs/web-race/*.json`.
 
 | Page | Visits counted | Got an answer | Median wait, a failed visit counting as endless | Over 60 s or no answer | Slowest | Answered by a later tunnel | Failed visits gave up after | Direct request not refused | Check broke |
 |---|---|---|---|---|---|---|---|---|---|

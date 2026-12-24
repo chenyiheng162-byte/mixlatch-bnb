@@ -31,6 +31,8 @@ button:disabled{opacity:.45;cursor:wait}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem .9rem;margin:.75rem 0}
 dt{color:#5b6070}
 dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+video{display:block;width:100%;aspect-ratio:16/10;margin-top:.5rem;background:#f4f5f7}
+video[hidden]{display:none}
 summary{cursor:pointer;margin-top:1.25rem}
 pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word-break:break-all;font-size:.8rem}
 @media (max-width:30rem){dl{grid-template-columns:1fr}dd{margin-bottom:.4rem}}
@@ -39,6 +41,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <body>
 <h1>Mixlatch</h1>
 <p>Check a BNB Chain wallet without showing the RPC provider your IP address. The request leaves through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
+<p><a href="pitch.mp4" target="_blank">Recorded run (80 s, silent)</a> · <a href="https://github.com/chenyiheng162-byte/mixlatch-bnb/blob/main/docs/JUDGES.md" rel="noreferrer">For judges</a> · <a href="https://github.com/chenyiheng162-byte/mixlatch-bnb" rel="noreferrer">Source code</a></p>
 <ul class="muted">
 <li><b>Try a clearnet bypass</b> answers at once: the browser refuses a direct request.</li>
 <li><b>Check through mixnet</b> opens a mixnet tunnel first, or uses the one still open. If there is no answer after 20 seconds, a second tunnel starts next to it, then a third, and the first answer counts. A tunnel that fails is replaced, up to six new ones for a check. Allow a few minutes: some exits fail, and sometimes all of them do.</li>
@@ -50,13 +53,18 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <div class="buttons"><button id="go" type="button" disabled>Check through mixnet</button><button id="leak" type="button" disabled>Try a clearnet bypass</button><button id="ip" type="button" disabled>Compare source IP</button></div>
 
 <div id="status" class="box" role="status" data-state="idle">Loading the demo script. The buttons turn on when it is ready. If they do not, reload the page.</div>
+<div id="recording" class="box" hidden>
+<span id="recording-note"></span> <a href="pitch.mp4" target="_blank">Open the recording in a new tab</a>
+<video id="player" controls muted playsinline preload="metadata" hidden></video>
+</div>
 <dl id="result" hidden></dl>
 <div id="bypass" class="box" role="status" hidden></div>
 <div id="source" class="box" role="status" hidden></div>
 
 <h2>While you wait: what we measured (recorded, not live)</h2>
-<p class="muted">23 and 24 December 2026. The first three rows come from the Node client on one machine; a browser tab can be slower and fail more often.</p>
+<p class="muted">23 and 24 December 2026. The first row is this page. The next three come from the Node client on one machine.</p>
 <dl id="evidence">
+<dt>This page</dt><dd>Got an answer on 20 of 20 visits on GitHub-hosted machines (median 19.5 s, slowest 38 s). An earlier version, which tried one tunnel after another, got one on 8 of 16 from our own busy machine with a VPN running (counting visits we let run to the end).</dd>
 <dt>Ways around the mixnet</dt><dd>The Node guard stopped 14 of 17. The three it does not stop are <a href="https://github.com/chenyiheng162-byte/mixlatch-bnb/blob/main/docs/ROUTING_REPORT.md#accidental-bypass" rel="noreferrer">listed in the report</a>.</dd>
 <dt>Requests answered</dt><dd>821 of 834 (98.4%), through 6 different exit addresses. Opening a tunnel is the weak part: 6 of 14 came up.</dd>
 <dt>Wallet read, median</dt><dd>2865 ms through the mixnet, 179 ms directly.</dd>
