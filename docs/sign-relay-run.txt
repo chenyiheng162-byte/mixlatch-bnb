@@ -1,4 +1,21 @@
+# Three runs on 2026-12-24, complete output. Lines starting with # were added afterwards.
+
+# Run 1: node examples/sign-and-relay.mjs
 [sign-and-relay] opening mixnet tunnel
+[smolmix] starting tunnel...
+this new storage will not use any encryption
+attempting to load cryptographic keys...
+Websocket to "wss://nym-exit-quwi.bwnym.xyz:9001/" is now open!
+finished registration with gateway 9k2eQcYdUz1EaqiRGrdRpy2Rp8FeoAHH1S7pHxrQteMK
+attempting to load cryptographic keys...
+attempting to load cryptographic keys...
+Websocket to "wss://nym-exit-quwi.bwnym.xyz:9001/" is now open!
+[smolmix] no IPR specified, auto-discovering...
+[smolmix] auto-discovered 633 IPR candidate(s); preferred v1.46.0: 28k2Rw9DmEsuDV8ircjEw7cAF96sjNTaKt8TBpFFUp9q.27TBRwRBEeReRTNYBqGJwhK8k6Tq7PpfUURKRC2o4Lp2@7qfL9eDPrkadPDq7ZGdSdtFiGN6cozVv4EENUHrBuM2f
+[smolmix] connecting to IPR 28k2Rw9DmEsuDV8ircjEw7cAF96sjNTaKt8TBpFFUp9q.27TBRwRBEeReRTNYBqGJwhK8k6Tq7PpfUURKRC2o4Lp2@7qfL9eDPrkadPDq7ZGdSdtFiGN6cozVv4EENUHrBuM2f...
+[ipr] sending connect handshake...
+[smolmix] IPR connected: 28k2Rw9DmEsuDV8ircjEw7cAF96sjNTaKt8TBpFFUp9q.27TBRwRBEeReRTNYBqGJwhK8k6Tq7PpfUURKRC2o4Lp2@7qfL9eDPrkadPDq7ZGdSdtFiGN6cozVv4EENUHrBuM2f (in 7.020906s)
+[smolmix] tunnel ready
 [sign-and-relay] tunnel up, clearnet guard armed
 [sign-and-relay] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: ok (13547 ms)
 [sign-and-relay] eth_gasPrice via mixnet bsc-testnet-dataseed.bnbchain.org: ok (16401 ms)
@@ -9,4 +26,70 @@
 [sign-and-relay] accepted by the node, waiting for a block
 [sign-and-relay] eth_getTransactionReceipt via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1556 ms)
 {"chain":"bsc-testnet","hash":"0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b","block":150327072,"success":true,"gasUsed":21000,"relayed":true}
+[sign-and-relay] blocked clearnet attempts: 0
+
+# Run 2: node --import ./scripts/watch-probe.mjs examples/sign-and-relay.mjs --value 0.00001   (proxy variables set: 127.0.0.1:1082 is a local HTTP proxy)
+[sign-and-relay] opening mixnet tunnel
+[smolmix] starting tunnel...
+this new storage will not use any encryption
+[probe] 2026-12-24T10:27:58.663Z pid 45909 TCP connection to 127.0.0.1:1082
+attempting to load cryptographic keys...
+Websocket to "wss://nym-exit.ua14.bhsysmx.st:9001/" is now open!
+[probe] 2026-12-24T10:28:00.005Z pid 45909 TCP connection to 127.0.0.1:1082
+finished registration with gateway GLXgmPZyVSqcMNysK41fu11pxDgtwudyHjy1hLdRgGmZ
+attempting to load cryptographic keys...
+attempting to load cryptographic keys...
+[probe] 2026-12-24T10:28:02.816Z pid 45909 TCP connection to 127.0.0.1:1082
+[probe] 2026-12-24T10:28:02.817Z pid 45909 TCP connection to 127.0.0.1:1082
+Websocket to "wss://nym-exit.ua14.bhsysmx.st:9001/" is now open!
+[probe] 2026-12-24T10:28:04.095Z pid 45909 TCP connection to 127.0.0.1:1082
+[smolmix] no IPR specified, auto-discovering...
+[smolmix] auto-discovered 633 IPR candidate(s); preferred v1.46.0: G3c1adyJiyi5MwqFKRZvJCxYWzZPjkc56xBn71tkiYVj.CCz4S2jVpAHyZoJsAHR1vrFJGu8vzydtp7LBiEgwZXGU@pnXc67jyZCL6vnUaL2abmeCiXhT9cKzc1ScFBp3oAXz
+[smolmix] connecting to IPR G3c1adyJiyi5MwqFKRZvJCxYWzZPjkc56xBn71tkiYVj.CCz4S2jVpAHyZoJsAHR1vrFJGu8vzydtp7LBiEgwZXGU@pnXc67jyZCL6vnUaL2abmeCiXhT9cKzc1ScFBp3oAXz...
+[ipr] sending connect handshake...
+[smolmix] IPR connected: G3c1adyJiyi5MwqFKRZvJCxYWzZPjkc56xBn71tkiYVj.CCz4S2jVpAHyZoJsAHR1vrFJGu8vzydtp7LBiEgwZXGU@pnXc67jyZCL6vnUaL2abmeCiXhT9cKzc1ScFBp3oAXz (in 1.58693s)
+[smolmix] tunnel ready
+[sign-and-relay] tunnel up, clearnet guard armed
+[sign-and-relay] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: ok (8114 ms)
+[sign-and-relay] eth_gasPrice via mixnet bsc-testnet-dataseed.bnbchain.org: ok (10235 ms)
+[sign-and-relay] eth_getTransactionCount via mixnet bsc-testnet-dataseed.bnbchain.org: ok (10426 ms)
+[sign-and-relay] eth_getBalance via mixnet bsc-testnet-dataseed.bnbchain.org: ok (13552 ms)
+[sign-and-relay] signed locally: 0x7d42b7dd8ad7a93b2d171e97c6d2035b034147153161db5e481645f6911d2844, nonce 2
+[sign-and-relay] eth_sendRawTransaction via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1258 ms)
+[sign-and-relay] accepted by the node, waiting for a block
+[sign-and-relay] eth_getTransactionReceipt via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1095 ms)
+{"chain":"bsc-testnet","hash":"0x7d42b7dd8ad7a93b2d171e97c6d2035b034147153161db5e481645f6911d2844","block":150327514,"success":true,"gasUsed":21000,"relayed":true}
+[sign-and-relay] blocked clearnet attempts: 0
+
+# Run 3: the same command with the proxy variables cleared
+[sign-and-relay] opening mixnet tunnel
+[smolmix] starting tunnel...
+this new storage will not use any encryption
+[probe] 2026-12-24T10:28:40.856Z pid 48801 TCP connection to validator.nymtech.net:443
+attempting to load cryptographic keys...
+Websocket to "wss://exit-node.finland-21.nym.cat:9001/" is now open!
+[probe] 2026-12-24T10:28:43.028Z pid 48801 TCP connection to exit-node.finland-21.nym.cat:9001
+finished registration with gateway 4bt4G77hLZtoDJwFXeyTQcy7zVzz9kpdzDTVBFKCMg1L
+attempting to load cryptographic keys...
+attempting to load cryptographic keys...
+[probe] 2026-12-24T10:28:45.070Z pid 48801 TCP connection to validator.nymtech.net:443
+[probe] 2026-12-24T10:28:45.070Z pid 48801 TCP connection to validator.nymtech.net:443
+Websocket to "wss://exit-node.finland-21.nym.cat:9001/" is now open!
+[probe] 2026-12-24T10:28:46.632Z pid 48801 TCP connection to exit-node.finland-21.nym.cat:9001
+[smolmix] no IPR specified, auto-discovering...
+[smolmix] auto-discovered 633 IPR candidate(s); preferred v1.46.0: EKbRqNjhtHFDjUhrDuYrdFhxd1fjFrxPoQhq7f48uTef.BsJdjG6BpnNr7F3xKw41YLL1UxapG9UH7MR3oX47nGi2@64LaDQefP7dbC8F37HhCnXGP2KstcfqM3hmPiw1KwezA
+[smolmix] connecting to IPR EKbRqNjhtHFDjUhrDuYrdFhxd1fjFrxPoQhq7f48uTef.BsJdjG6BpnNr7F3xKw41YLL1UxapG9UH7MR3oX47nGi2@64LaDQefP7dbC8F37HhCnXGP2KstcfqM3hmPiw1KwezA...
+[ipr] sending connect handshake...
+[smolmix] IPR connected: EKbRqNjhtHFDjUhrDuYrdFhxd1fjFrxPoQhq7f48uTef.BsJdjG6BpnNr7F3xKw41YLL1UxapG9UH7MR3oX47nGi2@64LaDQefP7dbC8F37HhCnXGP2KstcfqM3hmPiw1KwezA (in 12.425523s)
+[smolmix] tunnel ready
+[sign-and-relay] tunnel up, clearnet guard armed
+[sign-and-relay] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: ok (19279 ms)
+[sign-and-relay] eth_getTransactionCount via mixnet bsc-testnet-dataseed.bnbchain.org: ok (24996 ms)
+[sign-and-relay] eth_gasPrice via mixnet bsc-testnet-dataseed.bnbchain.org: ok (25379 ms)
+[sign-and-relay] eth_getBalance via mixnet bsc-testnet-dataseed.bnbchain.org: ok (31146 ms)
+[sign-and-relay] signed locally: 0x0159c156b455e9cf2971d325d14646d0e0feb2090ecc53eafdbadf71e8d4aebf, nonce 3
+[sign-and-relay] eth_sendRawTransaction via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1432 ms)
+[sign-and-relay] accepted by the node, waiting for a block
+[sign-and-relay] eth_getTransactionReceipt via mixnet bsc-testnet-dataseed.bnbchain.org: ok (1410 ms)
+{"chain":"bsc-testnet","hash":"0x0159c156b455e9cf2971d325d14646d0e0feb2090ecc53eafdbadf71e8d4aebf","block":150327675,"success":true,"gasUsed":21000,"relayed":true}
 [sign-and-relay] blocked clearnet attempts: 0

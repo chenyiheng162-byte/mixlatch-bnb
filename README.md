@@ -94,11 +94,11 @@ The project was renamed on 2026-12-23; `docs/broadcast-run.txt` and `docs/watch-
 
 The relay above signed with a nonce typed by hand. [`examples/sign-and-relay.mjs`](examples/sign-and-relay.mjs) does the whole job in one process: after tunnel setup, the nonce, gas price and balance reads, the relay and the receipt polling all use the mixnet, and the private key is used only for signing on your machine. It signs for chain 97 only and signs nothing if the node reports another chain, a fee above 0.0005 tBNB or too little balance. If the relay is not confirmed, for example because the replies were lost, it prints the signed transaction so you can relay the same one again instead of signing a second.
 
-It has been run end to end on BSC testnet with a funded throwaway wallet: a 0-value self-transfer, [`0x316f3fdb…348b`](https://testnet.bscscan.com/tx/0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b), mined in block 150327072 (2026-12-24) with status success. The four reads before signing took 14 to 20 s each, the relay reply 3.2 s and the receipt request 1.6 s, all through the mixnet; the guard refused no clearnet connection ([log](docs/sign-relay-run.txt)). Its tests run against a simulated node ([`test/sign-and-relay.test.mjs`](test/sign-and-relay.test.mjs)). To run it again:
+It has been run end to end on BSC testnet three times on 2026-12-24 with a funded throwaway wallet, and all three transfers to itself were mined. In the last one, [`0x0159c156…aebf`](https://testnet.bscscan.com/tx/0x0159c156b455e9cf2971d325d14646d0e0feb2090ecc53eafdbadf71e8d4aebf) (0.00001 tBNB, block 150327675), every TCP connection was logged: only the Nym API and the entry gateway were contacted, and nothing was opened after the guard was armed. Over the three runs a read before signing took 8 to 31 s, the relay reply 1.3 to 3.2 s and the receipt request 1.1 to 1.6 s, not counting tunnel setup ([report](docs/ROUTING_REPORT.md#sign-and-relay-in-one-run), [logs](docs/sign-relay-run.txt)). Its tests run against a simulated node ([`test/sign-and-relay.test.mjs`](test/sign-and-relay.test.mjs)). To repeat it with the connection log:
 
 ```sh
 node scripts/testnet-tx.mjs new          # prints the test address; fund it with tBNB
-node examples/sign-and-relay.mjs
+node --import ./scripts/watch-probe.mjs examples/sign-and-relay.mjs --value 0.00001
 ```
 
 ## BEP-20 balances through Multicall3
@@ -115,9 +115,10 @@ See [docs/ROUTING_REPORT.md](docs/ROUTING_REPORT.md): every outbound flow, the I
 
 ## Limits
 
-- Transaction relay has been run twice, on BSC testnet with 0-value transfers. It has not been run on mainnet or opBNB.
+- Transaction relay has been run four times, all on BSC testnet with transfers of 0 or 0.00001 tBNB from one wallet to itself. It has not been run on mainnet or opBNB.
 - Hides the network address only. Wallet addresses, calldata and transactions are still visible to the RPC node and on chain.
 - Repeated queries for the same address can be linked to each other regardless of IP.
+- If Node is told to use an HTTP proxy (`NODE_USE_ENV_PROXY` with `HTTPS_PROXY`), tunnel setup goes through that proxy, and the connection log shows the proxy instead of the Nym hosts.
 - Unix domain socket and named pipe connections are not blocked by the Node guard.
 - The Node guard is a set of patches inside one process, not an operating-system firewall. A connection opened before it was armed stays usable, a function or class copied out before arming (`spawnSync`, or `Worker` or `dns.resolve4` taken with `require` destructuring) still works, and code that reaches into Node internals can get around it. `npm run bypass` shows the first two, and Unix sockets, getting through ([routing report](docs/ROUTING_REPORT.md#accidental-bypass)).
 - Anyone on the same machine can use the `serve` port while it runs. It holds no key.
@@ -128,6 +129,6 @@ See [docs/ROUTING_REPORT.md](docs/ROUTING_REPORT.md): every outbound flow, the I
 
 ## AI disclosure
 
-Code, tests and documents were written with an AI coding assistant (Claude). Measurements come from real runs of `scripts/report.mjs`.
+Code, tests and documents were written with an AI coding assistant (Claude). Measurements come from real runs: `scripts/report.mjs` and the logs in `docs/`.
 
 MIT licence. Built on Apache-2.0 Nym SDK packages and MIT `viem`.

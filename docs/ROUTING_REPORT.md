@@ -84,7 +84,7 @@ Tunnel setup: 10476 ms. These are the requests the product makes: the Multicall3
 | eth_call, opBNB | opbnb-mainnet-rpc.bnbchain.org | 189 | 14526 | 1862 | 3682 | 10/10 |
 | eth_getTransactionReceipt, BSC testnet | bsc-testnet-dataseed.bnbchain.org | 185 | (host already contacted) | 1044 | 2903 | 10/10 |
 
-Repeats are requests 2 to 10, and all 10 for the receipt flow. First contact is slow because DNS, TCP and TLS all cross the mixnet. `eth_sendRawTransaction` is not in the table: repeating it needs newly signed transactions, so it has the single run below.
+Repeats are requests 2 to 10, and all 10 for the receipt flow. First contact is slow because DNS, TCP and TLS all cross the mixnet. `eth_sendRawTransaction` is not in the table: repeating it needs newly signed transactions, so it only has the relay runs below.
 
 This is one tunnel with one exit, and exits vary a lot. A run of the same script a few minutes earlier, on a heavily loaded machine, got 2 of 12 requests through before it was cut off, the rest timing out or failing; the guard had refused nothing but the deliberate attempts. That is what the timeouts, endpoint failover and tunnel rebuild are for.
 
@@ -124,29 +124,40 @@ One signed transaction was broadcast through the mixnet and mined. It is a trans
 | Entry gateway in this run | nym-exit-fr01.hermes-stakepool.de:9001 |
 | Clearnet connections refused by the guard | 0 |
 
-Both times start after the tunnel was already up; tunnel setup is not included. This is a single run, not a latency distribution.
+Both times start after the tunnel was already up; tunnel setup is not included. This is a single run, not a latency distribution; three more relays are in the next section.
 
 What did **not** go through the mixnet: the test wallet was funded with 0.0002 tBNB by an ordinary direct transaction ([`0xe716b636…`](https://testnet.bscscan.com/tx/0xe716b636495a86fafaaa8d9b8e86a591a7e71d49b1c301f838ba8256cafdd790)), which also links the two test wallets on chain, and after the run we looked the transaction up with a direct RPC query to confirm it independently. The Node run above did not record TCP sockets; the socket table earlier in this report comes from the measurement run, which only reads.
 
 ## Sign and relay in one run
 
-[`examples/sign-and-relay.mjs`](../examples/sign-and-relay.mjs) closes the typed-nonce gap: it reads the chain id, nonce, gas price and balance through the mixnet, signs on the machine, relays the transaction and polls for the receipt, all in one process. Run on 2026-12-24 with `node examples/sign-and-relay.mjs`, one run, first tunnel ([sign-relay-run.txt](sign-relay-run.txt)).
+[`examples/sign-and-relay.mjs`](../examples/sign-and-relay.mjs) closes the typed-nonce gap: it reads the chain id, nonce, gas price and balance through the mixnet, signs on the machine, relays the transaction and polls for the receipt, all in one process. It was run three times on 2026-12-24; each run succeeded on its first tunnel ([sign-relay-run.txt](sign-relay-run.txt)). All are transfers from the throwaway wallet to itself, 21000 gas, status success.
 
-| Item | Value |
-|---|---|
-| Transaction (0 tBNB to itself, nonce 1) | [`0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b`](https://testnet.bscscan.com/tx/0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b) |
-| Block | 150327072 (2026-12-24T10:25:02Z), status success, 21000 gas |
-| `eth_chainId`, `eth_gasPrice`, `eth_getTransactionCount`, `eth_getBalance` (sent side by side) | 13547, 16401, 16606, 20018 ms |
-| `eth_sendRawTransaction` reply | 3210 ms |
-| `eth_getTransactionReceipt`, one request | 1556 ms |
-| RPC host | bsc-testnet-dataseed.bnbchain.org |
-| Entry gateway in this run | nym-exit-quwi.bwnym.xyz:9001 |
-| Clearnet connections refused by the guard | 0 |
+| Item | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Transaction | [`0x316f3fdb…348b`](https://testnet.bscscan.com/tx/0x316f3fdbdd19193964b9cb1b048b713136899b46a778dc639821ab813f87348b) | [`0x7d42b7dd…2844`](https://testnet.bscscan.com/tx/0x7d42b7dd8ad7a93b2d171e97c6d2035b034147153161db5e481645f6911d2844) | [`0x0159c156…aebf`](https://testnet.bscscan.com/tx/0x0159c156b455e9cf2971d325d14646d0e0feb2090ecc53eafdbadf71e8d4aebf) |
+| Value, nonce | 0 tBNB, 1 | 0.00001 tBNB, 2 | 0.00001 tBNB, 3 |
+| Block | 150327072 (10:25:02Z) | 150327514 (10:28:23Z) | 150327675 (10:29:36Z) |
+| Four reads sent side by side, fastest and slowest | 13547, 20018 ms | 8114, 13552 ms | 19279, 31146 ms |
+| `eth_sendRawTransaction` reply | 3210 ms | 1258 ms | 1432 ms |
+| `eth_getTransactionReceipt`, one request | 1556 ms | 1095 ms | 1410 ms |
+| Entry gateway | nym-exit-quwi.bwnym.xyz:9001 | nym-exit.ua14.bhsysmx.st:9001 | exit-node.finland-21.nym.cat:9001 |
+| TCP connections before the guard was armed | not recorded | 5, all to a local HTTP proxy | validator.nymtech.net:443 (3), entry gateway (2) |
+| TCP connections after the guard was armed | not recorded | 0 | 0 |
+| Clearnet attempts refused by the guard | 0 | 0 | 0 |
 
-What did **not** go through the mixnet: before the run, the wallet's balance and nonce were looked up with a direct query, and afterwards the transaction was confirmed with a direct query to a second public node (bsc-testnet-rpc.publicnode.com). TCP sockets were not recorded in this run.
+The RPC host was bsc-testnet-dataseed.bnbchain.org each time. Run 3 is the one to repeat; it clears the proxy variables so that the log shows real destinations:
+
+```sh
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u NODE_USE_ENV_PROXY \
+  node --import ./scripts/watch-probe.mjs examples/sign-and-relay.mjs --value 0.00001
+```
+
+Run 2 was made in a shell that had Node's proxy variables set, so tunnel setup went through a local proxy and its log cannot show the hosts behind it. We did not check those variables for run 1. The connection log has the limits given [above](#tcp-connections-actually-opened).
+
+What did **not** go through the mixnet: the wallet's balance and nonce were looked up with direct queries before run 1 and between the runs, and each transaction was confirmed afterwards with a direct query to a second public node (bsc-testnet-rpc.publicnode.com).
 
 An earlier run with an empty wallet stopped before signing, as it should ([sign-reads-run.txt](sign-reads-run.txt)).
 
 ## BEP-20 read through Multicall3
 
-`node bin/mixlatch.mjs status bsc 0x000000000000000000000000000000000000dEaD` on 2026-12-24 (BSC mainnet, read only): one `eth_call` to Multicall3 through the mixnet returned chain id 56, block 141200324 and the BNB, USDT and USDC balances in 26636 ms, the first request of its tunnel; no clearnet attempt ([bep20-read-run.txt](bep20-read-run.txt)).
+`node bin/mixlatch.mjs status bsc 0x000000000000000000000000000000000000dEaD` on 2026-12-24 (BSC mainnet, read only, TCP connections not recorded): one `eth_call` to Multicall3 through the mixnet returned chain id 56, block 141200324 and the BNB, USDT and USDC balances in 26636 ms, the first request of its tunnel; the guard refused no connection ([bep20-read-run.txt](bep20-read-run.txt)).
