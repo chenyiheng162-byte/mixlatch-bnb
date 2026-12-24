@@ -144,7 +144,7 @@ How to read it:
 - Node: `walletStatus` on BSC testnet through the mixnet returned chain id 97, block 150216994 in 1812 ms.
 - Local RPC: an ordinary viem client made 11 kinds of read through `mixlatch serve`, all answered, no clearnet attempt ([serve-run.txt](serve-run.txt)). The first took 6255 ms. `eth_getLogs` took 11756 ms: the official node answered "limit exceeded" and the next endpoint served it.
 - Command line: see [cli-run.txt](cli-run.txt).
-- Browser: the same check in the web demo returned chain id 97, block 150240520; the RPC call took 15907 ms after tunnel setup, and the page reported success 35 s after the click (the run recorded in the pitch video). Several earlier attempts that afternoon failed, either opening the tunnel or on the first request (`operation timed out`), on a machine with a load average above 50 and at times above 150; load and exit quality were not separated. Nothing was sent in clear.
+- Browser: the same check in the web demo returned chain id 97, block 150240520; the RPC call took 15907 ms after tunnel setup, and the page reported success 35 s after the click. Several earlier attempts that afternoon failed, either opening the tunnel or on the first request (`operation timed out`), on a machine with a load average above 50 and at times above 150; load and exit quality were not separated. Nothing was sent in clear.
 
 ## Watch run and a cut gateway
 
@@ -222,6 +222,8 @@ The demo's "Relay through mixnet" box was driven in headless Chrome with [`scrip
 | 5 | Current page, separate fresh clone, nothing made to fail | Tunnel 1 did not open, tunnel 2 got no answer, tunnel 3 showed the block; 251 s after the click |
 
 A new transaction followed: a zero-value self-transfer signed by a script and pasted into the page served locally, [`0xc2f0ec83…0746`](https://testnet.bscscan.com/tx/0xc2f0ec830e3a4af047bb1bd261af6fc1d4c409559c4346d741c3fff39c6f0746), in block 150357996 27 s after the click. Its nonce was looked up beforehand over a direct connection. A transaction signed for chain 56 and a legacy one without a chain id were refused with no tunnel opened. When the node rejects a transaction, the page says so instead of "may have been sent". [`test/web.test.mjs`](../test/web.test.mjs) runs the page's own script against a scripted mixnet for all of these cases.
+
+The demo video replays that transaction from the published page (9 s, on a tunnel that was already open). The four takes just before the one shown failed at the first wallet check after three tunnels each, 311 to 444 s after the click, on a busy machine with a commercial VPN; load, VPN and mixnet were not separated.
 
 ## BEP-20 read through Multicall3
 

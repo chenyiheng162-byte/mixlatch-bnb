@@ -1,110 +1,199 @@
-// Pitch video: the real web demo in headless Chrome plus slides built from this repo's own run logs,
-// narrated with the macOS `say` voice. Nothing is played aloud.
-// Usage: (serve web/ on 127.0.0.1:8765) FFMPEG=/path/to/ffmpeg node scripts/video.mjs web/pitch.mp4
+// Pitch video, captions only and no audio track: the published web demo in headless Chrome, a
+// replay of a mined testnet transaction, recorded logs and the latency summary of this repo.
+//   node scripts/video.mjs capture <dir>             drives the live page, frames into <dir>
+//   FFMPEG=/path/to/ffmpeg node scripts/video.mjs compose <dir> web/pitch.mp4
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+const [phase, dirArg, outArg] = process.argv.slice(2);
+if (!['capture', 'compose'].includes(phase) || !dirArg) { console.error('usage: video.mjs capture <dir> | compose <dir> <out.mp4>'); process.exit(2); }
+const RAW = resolve(dirArg);
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const DEMO = process.env.DEMO || 'https://chenyiheng162-byte.github.io/mixlatch-bnb/';
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
-const DEMO = process.env.DEMO || 'http://127.0.0.1:8765/';
-const out = resolve(process.argv[2] || 'pitch.mp4');
-const tmp = mkdtempSync(join(tmpdir(), 'mixlatch-'));
+// A mined zero-value self-transfer on BSC testnet, first relayed from the same page served locally (docs/web-relay-run.txt).
+const HASH = '0xc2f0ec830e3a4af047bb1bd261af6fc1d4c409559c4346d741c3fff39c6f0746';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const data = JSON.parse(readFileSync('docs/measurements.json'));
-const cli = readFileSync('docs/cli-run.txt', 'utf8').trim();
-// The relay log keeps its original line prefixes; show what was said, not who said it.
-const bc = readFileSync('docs/broadcast-run.txt', 'utf8').trim().split('\n').filter((l) => !l.startsWith('$')).map((l) => l.replace(/^\[\w+\] /, '')).join('\n');
-const sent = JSON.parse(bc.split('\n').find((l) => l.startsWith('{')));
-const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-const median = (a) => { const s = a.filter((x) => x.ok).map((x) => x.ms).sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
+mkdirSync(RAW, { recursive: true });
 
-const slide = (title, body) => `<!doctype html><meta charset=utf-8><style>body{margin:0;padding:34px 48px;font:19px/1.45 system-ui;color:#111;background:#fff}h1{font-size:34px;margin:0 0 18px}pre{font:13px/1.5 Menlo,monospace;background:#111;color:#e8e8e8;padding:14px;white-space:pre-wrap;word-break:break-all}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:6px 14px;text-align:right}td:first-child,th:first-child{text-align:left}</style><h1>${title}</h1>${body}`;
-const rows = Object.entries(data.flows).map(([n, f]) => `<tr><td>${esc(n)}</td><td>${median(f.clear)}</td><td>${f.cold ? f.mix[0].ms : 'host already contacted'}</td><td>${median(f.mix.slice(f.cold ? 1 : 0))}</td></tr>`).join('');
-
+const tmp = mkdtempSync(join(tmpdir(), 'mixlatch-video-'));
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${tmp}/profile`,
-  '--mute-audio', '--disable-gpu', '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  '--mute-audio', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
+console.log('node pid', process.pid, 'chrome pid', chrome.pid);
+const watchdog = setTimeout(() => { chrome.kill('SIGKILL'); process.exit(9); }, 900_000);
 try {
   let target;
   for (let i = 0; i < 480 && !target; i++) {
     await sleep(250);
-    let port;
-    try { port = readFileSync(`${tmp}/profile/DevToolsActivePort`, 'utf8').split('\n')[0]; } catch { continue; }
-    target = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((t) => t.type === 'page')).catch(() => null);
+    try {
+      const port = readFileSync(`${tmp}/profile/DevToolsActivePort`, 'utf8').split('\n')[0];
+      target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
+    } catch { /* not up yet */ }
   }
   if (!target) throw new Error('headless Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
   let id = 0; const wait = new Map();
-  ws.onmessage = ({ data: d }) => { const m = JSON.parse(d); if (m.id) { wait.get(m.id)(m); wait.delete(m.id); } };
+  ws.onmessage = ({ data }) => { const m = JSON.parse(data); if (m.id) { wait.get(m.id)(m); wait.delete(m.id); } };
   const send = (method, params = {}) => new Promise((ok, no) => { wait.set(++id, (m) => (m.error ? no(new Error(m.error.message)) : ok(m.result))); ws.send(JSON.stringify({ id, method, params })); });
   const js = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+  const png = async () => Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64');
   await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: 960, height: 540, deviceScaleFactor: 2, mobile: false });
-
-  const scenes = [];
-  const shot = async (say) => {
-    await sleep(400);
-    const { data: png } = await send('Page.captureScreenshot', { format: 'png' });
-    const i = scenes.length;
-    writeFileSync(`${tmp}/${i}.png`, Buffer.from(png, 'base64'));
-    if (process.env.FRAMES) writeFileSync(`${process.env.FRAMES}/${i}.png`, Buffer.from(png, 'base64'));
-    scenes.push(say);
-  };
-  const show = async (html) => { await send('Page.navigate', { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(html) }); await sleep(600); };
-
-  await show(slide('Mixlatch', '<p>Fail-closed RPC privacy for BNB Chain agents and dApps over the Nym mixnet.</p><p>BSC &middot; BSC testnet &middot; opBNB</p><p>BNB Privacy Hackathon, Nym track</p>'));
-  await shot('Your RPC provider sees your I P address next to every wallet you look up. Mixlatch sends those requests through the Nym mixnet instead, and fails closed.');
-  // the bundle is large: wait until it has run before touching the buttons
-  const until = async (expression) => { for (let i = 0; i < 240; i++) { if (await js(expression)) return true; await sleep(250); } return false; };
-  const openDemo = async () => { await send('Page.navigate', { url: DEMO }); await sleep(500); if (!(await until("!!document.getElementById('go')?.onclick"))) throw new Error('demo script did not load'); };
-  await openDemo();
-  await shot('This is the browser demo. It reads a BNB Chain wallet. The page policy leaves the RPC hosts out, so the browser itself cannot call them directly.');
-  await js("document.getElementById('leak').click()");
-  if (!(await until("document.getElementById('bypass').textContent.includes('Blocked:')"))) throw new Error('bypass was not blocked');
-  await js("document.getElementById('bypass').scrollIntoView({block:'center'})");
-  await shot('Trying a direct request on purpose. The browser refuses it.');
-  // Exit quality varies; a failed attempt reloads the page for a fresh tunnel (at most 3 tries).
-  const toStatus = () => js("window.scrollTo(0, document.getElementById('status').offsetTop - 90)");
-  let state, t0;
-  for (let attempt = 1; attempt <= 3 && state !== 'ok'; attempt++) {
-    if (attempt > 1) await openDemo();
-    await js("document.getElementById('go').click()");
-    t0 = Date.now();
-    await sleep(4000);
-    await toStatus();
-    if (attempt === 1) await shot('Now the same check through the mixnet. The page shows what it is doing and how long it has waited.');
-    do { await sleep(2000); state = await js("document.getElementById('status').dataset.state"); } while (state !== 'ok' && state !== 'fail' && Date.now() - t0 < 240_000);
-    console.log('attempt', attempt, state, await js("document.getElementById('log').textContent"));
-  }
-  if (state !== 'ok') throw new Error('mixnet check did not finish');
-  console.log('browser check ms', Date.now() - t0);
-  await toStatus();
-  await shot('We cut the wait here. The answer arrives from the BSC testnet, through a Nym exit.');
-  await show(slide('Command line agent', `<p>Recorded output of <code>mixlatch status bsc-testnet</code></p><pre>${esc(cli)}</pre>`));
-  await shot('For agents there is a command line tool. After the tunnel is up, a guard refuses new clearnet connections in the process, and every attempt is logged.');
-  await show(slide('Relay a signed transaction', `<p>Recorded run on BSC testnet: a 0 tBNB transfer, signed offline</p><pre>${esc(bc)}</pre><p>Mined in block ${sent.block}. Node reply ${(sent.sendMs / 1000).toFixed(1)} s, receipt ${(sent.confirmedMs / 1000).toFixed(1)} s after the send started (tunnel setup not included).</p>`));
-  await shot('It also relays signed transactions. This one was signed offline, sent through the mixnet, and mined on the BSC testnet.');
-  await show(slide('Measured latency (ms)', `<table><tr><th>Flow</th><th>Direct, median</th><th>Mixnet, first</th><th>Mixnet, repeat median</th></tr>${rows}</table><p>One machine, one tunnel, ${Object.values(data.flows)[0].mix.length} mixnet requests per flow. Slow, and we say so.</p><p>Only the Nym API and the entry gateway are reached outside the mixnet.</p>`));
-  await shot('The routing report lists every flow and compares latency. The first request to a host is slow, repeats are much faster. This fits monitoring and broadcasting, not trading.');
-  await show(slide('Limits', '<ul><li>Hides the network address only. Wallet addresses and transactions stay visible.</li><li>No contract of its own. Relay run on testnet only.</li><li>The Node guard is in-process, not a firewall.</li><li>Unaudited. Built with an AI coding assistant.</li></ul>'));
-  await shot('Limits. Mixlatch hides your network address only. It is unaudited hackathon software, built with an A I coding assistant.');
-
-  const args = ['-y', '-loglevel', 'error'];
-  scenes.forEach((text, i) => {
-    execFileSync('say', ['-v', process.env.VOICE || 'Samantha', '-o', `${tmp}/${i}.aiff`, text]);
-    args.push('-loop', '1', '-framerate', '10', '-i', `${tmp}/${i}.png`, '-i', `${tmp}/${i}.aiff`);
-  });
-  const secs = scenes.map((_, i) => Number(execFileSync('afinfo', [`${tmp}/${i}.aiff`]).toString().match(/estimated duration: ([\d.]+)/)[1]) + 1.2);
-  const filter = scenes.map((_, i) => `[${2 * i}:v]trim=duration=${secs[i]},format=yuv420p,setpts=PTS-STARTPTS[v${i}];[${2 * i + 1}:a]apad,atrim=duration=${secs[i]},aresample=44100,asetpts=PTS-STARTPTS[a${i}]`).join(';')
-    + ';' + scenes.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${scenes.length}:v=1:a=1[v][a]`;
-  execFileSync(FFMPEG, [...args, '-filter_complex', filter, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-c:a', 'aac', '-movflags', '+faststart', out]);
-  if (secs.reduce((a, b) => a + b) > 90) throw new Error('video is longer than 90 s');
-  console.log('wrote', out, Math.round(secs.reduce((a, b) => a + b)), 's');
+  await (phase === 'capture' ? capture() : compose());
   ws.close();
+
+  async function capture() {
+    // Our own address, used only to check that it never appears in a frame. Never printed or saved.
+    const own = (await (await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(30_000) })).json()).ip;
+    const res = await fetch('https://bsc-testnet-dataseed.bnbchain.org', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getRawTransactionByHash', params: [HASH] }), signal: AbortSignal.timeout(30_000) });
+    const raw = (await res.json()).result;
+    if (!/^0x[0-9a-f]+$/.test(raw)) throw new Error('could not fetch the signed bytes');
+    await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 450, deviceScaleFactor: 1.6, mobile: false });
+    // mask the directly seen address before it can be painted
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `new MutationObserver(() => { const e = document.getElementById('source'); if (e && /Seen directly: [0-9a-f]/.test(e.textContent)) e.textContent = e.textContent.replace(/(Seen directly: )[0-9a-f.:]+/, '$1\\u2588\\u2588\\u2588.\\u2588\\u2588\\u2588.\\u2588\\u2588\\u2588.\\u2588\\u2588\\u2588'); }).observe(document, { subtree: true, childList: true, characterData: true });` });
+    let n = 0;
+    const shot = async (name) => {
+      const text = (await js('document.body?.innerText')) ?? '';
+      if (text.includes(own) || /Seen directly: \d/.test(text)) throw new Error('own address visible; abort');
+      const file = `${String(n++).padStart(3, '0')}-${name}.png`;
+      writeFileSync(join(RAW, file), await png());
+      return file;
+    };
+    const to = (sel, off) => js(`document.querySelector('${sel}') && window.scrollTo(0, document.querySelector('${sel}').getBoundingClientRect().top + scrollY - ${off})`);
+    await send('Page.navigate', { url: DEMO });
+    for (let i = 0; i < 480 && !(await js("!!document.getElementById('send')?.onclick").catch(() => false)); i++) await sleep(250);
+    const meta = { at: new Date().toISOString() };
+    meta.home = await shot('home');
+    // press a button and keep a frame about every second, across the page's own reloads
+    const run = async (button, box, sel, off) => {
+      await js(`document.getElementById('${button}').click()`);
+      const t0 = Date.now(); const frames = [];
+      let state;
+      while (Date.now() - t0 < 600_000) {
+        await sleep(700);
+        try {
+          await to(sel, off);
+          state = await js(`document.getElementById('${box}')?.dataset.state`);
+          if (state === 'ok' || state === 'fail') break;
+          frames.push({ file: await shot(button), at: (Date.now() - t0) / 1000 });
+        } catch (e) { if (/own address/.test(e.message)) throw e; /* page is reloading */ }
+      }
+      const secs = (Date.now() - t0) / 1000;
+      await sleep(400); await to(sel, off);
+      const log = await js("document.getElementById('log').textContent");
+      console.log(button, state, secs, (log.match(/reloading the page/g) ?? []).length, 'reloads so far');
+      if (state !== 'ok') throw new Error(`${button} ended with ${state}: ${await js(`document.getElementById('${box}').textContent`)}`);
+      return { frames, secs, done: await shot(`${button}-done`), reloads: (log.match(/reloading the page/g) ?? []).length };
+    };
+    meta.check = await run('go', 'status', '.buttons', 12);
+    await js("document.getElementById('leak').click()");
+    for (let i = 0; i < 40 && (await js("document.getElementById('bypass').hidden")); i++) await sleep(250);
+    await to('.buttons', 12); meta.leak = await shot('leak');
+    meta.ip = await run('ip', 'source', '#status', 12);
+    await js(`document.getElementById('raw').value = ${JSON.stringify(raw)}`);
+    await to('#raw', 50); meta.paste = await shot('paste');
+    meta.relay = await run('send', 'relay', '#raw', 50);
+    meta.relayText = await js("document.getElementById('relay').textContent");
+    if (!meta.relayText.includes(HASH)) throw new Error('relay result does not show the expected hash');
+    await to('#log', 40); meta.log = await shot('log');
+    writeFileSync(join(RAW, 'meta.json'), JSON.stringify(meta, null, 1));
+  }
+
+  async function compose() {
+    if (!outArg) throw new Error('give an output file');
+    const out = resolve(outArg);
+    const m = JSON.parse(readFileSync(join(RAW, 'meta.json')));
+    const work = join(tmp, 'w'); mkdirSync(work);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    const entries = [];
+    const add = async (html, secs, caption, badge = '', ribbon = '') => {
+      const i = entries.length;
+      writeFileSync(join(work, 'f.html'), `<!doctype html><meta charset=utf-8><style>html,body{margin:0;width:1280px;height:800px;overflow:hidden;background:#fff;font-family:system-ui;color:#16181d}</style>${html}`
+        + `<div style="position:absolute;left:0;top:720px;width:1280px;height:80px;background:#101216;color:#fff;font-size:27px;line-height:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div>${esc(caption)}</div>${badge && `<div style="color:#ffc857;font-weight:700;font-size:22px">${esc(badge)}</div>`}</div>`
+        + (ribbon && `<div style="position:absolute;left:0;top:0;width:1280px;background:#6b21a8;color:#fff;font:bold 20px system-ui;text-align:center;padding:6px 0">${esc(ribbon)}</div>`));
+      await send('Page.navigate', { url: `file://${work}/f.html?${i}` });
+      for (let k = 0; k < 100; k++) { await sleep(50); if (await js(`location.search === '?${i}' && document.readyState === 'complete' && [...document.images].every((x) => x.complete && x.naturalWidth)`)) break; }
+      await sleep(100);
+      const file = join(work, `${String(i).padStart(3, '0')}.png`);
+      writeFileSync(file, await png());
+      entries.push({ file, secs, caption });
+    };
+    const page = (f) => `<img src="file://${join(RAW, f)}" style="position:absolute;left:0;top:0;width:1280px;height:720px">`;
+    // the first seconds of a wait at real speed, then a jump to the result with the removed time on screen
+    const waiting = async (r, keep, waitCaption, doneCaption, doneSecs, ribbon = '') => {
+      const head = r.frames.filter((f) => f.at <= keep);
+      let shown = 0;
+      for (const [k, f] of head.entries()) {
+        const secs = Math.min(1.5, Math.max(0.6, (head[k + 1]?.at ?? f.at + 1) - f.at));
+        shown = f.at + secs;
+        await add(page(f.file), secs, waitCaption, '', ribbon);
+      }
+      const cut = Math.round(r.secs - shown);
+      await add(page(r.done), doneSecs, doneCaption, cut > 0 ? `CUT: ${cut} s of waiting removed` : '', ribbon);
+    };
+    const REPLAY = 'REPLAY: this transaction is already mined. Nothing new is added to the chain.';
+    const term = (title, body, size = 21) => `<div style="position:absolute;left:0;top:0;width:1280px;height:720px;background:#0d1117;color:#e6edf3;box-sizing:border-box;padding:26px 44px;font:${size}px/1.55 Menlo,monospace"><div style="color:#9aa4b2;margin-bottom:16px;font-size:19px">${esc(title)}</div>${body}</div>`;
+    const lines = (a) => `<div style="white-space:pre-wrap;overflow-wrap:anywhere">${a.map(esc).join('\n')}</div>`;
+    const table = (rows) => `<table style="border-collapse:collapse;font:inherit;width:100%">${rows.map((r, i) => `<tr>${r.map((c, j) => `<td style="border-bottom:1px solid #30363d;padding:9px 8px;text-align:${j ? 'right' : 'left'};${i ? '' : 'color:#7ee787'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+
+    await add(page(m.home), 3.5, 'Your RPC provider sees your IP next to every wallet you look up.');
+    await add(page(m.home), 3.5, 'Mixlatch sends those requests through the Nym mixnet, or not at all.');
+    await waiting(m.check, 4, 'Live page: check a BSC testnet wallet through the Nym mixnet.', 'The balance comes back through a Nym exit.', 4.5);
+    await add(page(m.leak), 5, 'A direct request, on purpose: the browser refuses it.');
+    await waiting(m.ip, 3, 'Compare source IP: one direct request, then one through the mixnet.', 'The server sees a different address. Ours is masked.', 5.5);
+    await add(page(m.paste), 5, 'Paste a signed testnet transaction. No private key.', '', REPLAY);
+    await waiting(m.relay, 3, 'Relaying through the mixnet, then waiting for the block.', 'Replay: the node answers through the mixnet, block 150357996.', 5.5, REPLAY);
+
+    const runs = readFileSync('docs/web-relay-run.txt', 'utf8').split('\n## ');
+    const sent = runs.find((s) => s.startsWith('New transaction')).split('\n');
+    await add(term('Recorded log of the real send, page served locally (docs/web-relay-run.txt)', lines([...sent.slice(1).filter((l) => /^(opening|tunnel|eth_|\[ok\])/.test(l)).map((l) => l.replace(/ \(this link opens.*$/, ''))]), 24), 6,
+      'The real send, earlier, same page served locally: mined in 27 s.');
+    const switched = runs.find((s) => s.startsWith('Run 5')).split('\n').slice(1).filter((l) => /^(opening|tunnel|relay failed|reloading|eth_|\[ok\])/.test(l)).map((l) => l.replace(/ \(this link opens.*$/, ''));
+    await add(term('Recorded log of an earlier replay, Run 5 in docs/web-relay-run.txt', lines(switched), 21), 8,
+      'If a tunnel fails, the page opens a new one, up to three. This took 251 s.');
+
+    const report = execFileSync(process.execPath, ['scripts/latency-summary.mjs'], { encoding: 'utf8' }).split('\n');
+    const cells = (l) => l.split('|').slice(1, -1).map((s) => s.trim());
+    const block = (start) => { const i = report.findIndex((l) => l.startsWith(start)); const rows = []; for (let k = i; report[k]?.startsWith('|'); k++) if (!report[k].startsWith('|---')) rows.push(cells(report[k])); return rows; };
+    const rounds = block('| Round');
+    const up = rounds.slice(1).filter((r) => r[4] !== '-');
+    const summary = report[0];
+    const cmd = '$ node scripts/latency-summary.mjs   (real output; tables joined, some rows and columns left out)';
+    // the per-tunnel medians, keyed by exit address
+    const per = block(`| Flow | ${up[0][2]} `);
+    const median = (flow, ip) => per.find((r) => r[0].startsWith(flow))[per[0].findIndex((h) => h.startsWith(`${ip} `))];
+    await add(term(cmd, `<div style="margin-bottom:14px">${esc(summary.split('. ')[0])}.</div>${table([['Exit address', 'Setup ms', 'Balance, median ms', 'Receipt, median ms', 'ok / tried'],
+      ...up.map((r) => [r[2], r[4], median('BSC testnet eth_call', r[2]), median('BSC testnet eth_getTransactionReceipt', r[2]), r[5].split(' / ').slice(0, 2).join(' / ')])])}<div style="margin-top:18px;color:#ffa657">The other ${rounds.length - 1 - up.length} tunnels never opened (timed out).</div>`), 8,
+      'Latency through six tunnels with six different exits, BSC testnet.');
+    const flows = block('| Flow | Host');
+    await add(term(cmd, table([['Request', 'Direct median ms', 'Mixnet median ms', 'Mixnet p95 ms', 'Mixnet ok'], ...flows.slice(1).map((r) => [r[0].replace(/ \(.*\)$/, ''), r[2], r[3], r[4], r[5].replace(/ .*/, '')])]), 20), 8,
+      'Median 1.3 to 3.0 s against 0.2 s direct. Slow, with a long tail.');
+
+    const li = ['Hides your network address only. The RPC node and the chain still see wallets and transactions.',
+      'Some exits fail: 8 of 14 tunnels in these runs did not open. Not for trading.',
+      'The four takes just before this one failed after three tunnels each.',
+      'Latency: one busy machine with a commercial VPN, one day.',
+      'Relay run on BSC testnet only. No contract of its own.',
+      'Unaudited hackathon software, built with an AI coding assistant.'];
+    await add(`<div style="position:absolute;left:0;top:0;width:1280px;height:720px;box-sizing:border-box;padding:56px 90px;font-size:27px;line-height:1.45"><div style="font-size:54px;font-weight:700">Mixlatch: limits</div><ul style="padding-left:30px">${li.map((l) => `<li style="margin:11px 0">${esc(l)}</li>`).join('')}</ul><div style="font:22px/1.7 Menlo,monospace;margin-top:26px">chenyiheng162-byte.github.io/mixlatch-bnb<br>github.com/chenyiheng162-byte/mixlatch-bnb</div></div>`, 9,
+      'What it does not do, stated plainly.');
+
+    const list = entries.map((e) => `file '${e.file}'\nduration ${e.secs.toFixed(3)}\n`).join('') + `file '${entries.at(-1).file}'\n`;
+    writeFileSync(join(work, 'list.txt'), list);
+    const total = entries.reduce((a, e) => a + e.secs, 0);
+    if (total < 60 || total > 85) console.log('WARNING: length outside 60 to 85 s');
+    execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(work, 'list.txt'), '-vf', 'fps=10,format=yuv420p', '-t', total.toFixed(2), '-an',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-threads', '2', '-movflags', '+faststart', out]);
+    console.log('wrote', out, total.toFixed(1), 's', entries.length, 'stills');
+  }
 } finally {
-  chrome.kill();
-  await sleep(500);
+  clearTimeout(watchdog);
+  chrome.kill('SIGKILL');
+  await once(chrome, 'exit').catch(() => {});
   rmSync(tmp, { recursive: true, force: true, maxRetries: 10 });
 }
