@@ -6,7 +6,7 @@ Run at 2026-12-23T20:36:07.727Z, Node v26.15.1, one machine, one tunnel, no HTTP
 
 | Flow | Route | Why / who sees your IP |
 |---|---|---|
-| JSON-RPC to BSC, BSC testnet, opBNB (reads, signed-transaction relay, receipt polling) | mixnet | RPC node sees the exit IP |
+| JSON-RPC to BSC, BSC testnet, opBNB (reads including nonce and gas price, signed-transaction relay, receipt polling) | mixnet | RPC node sees the exit IP |
 | DNS for RPC hosts | mixnet (resolved inside the tunnel by the Nym SDK) | |
 | IP echo used by this report | mixnet | |
 | Nym API (`validator.nymtech.net:443`) for topology | clearnet | Needed to find gateways before a tunnel exists. The Nym API sees your IP. |
@@ -124,3 +124,5 @@ One signed transaction was broadcast through the mixnet and mined. It is a trans
 Both times start after the tunnel was already up; tunnel setup is not included. This is a single run, not a latency distribution.
 
 What did **not** go through the mixnet: the test wallet was funded with 0.0002 tBNB by an ordinary direct transaction ([`0xe716b636…`](https://testnet.bscscan.com/tx/0xe716b636495a86fafaaa8d9b8e86a591a7e71d49b1c301f838ba8256cafdd790)), which also links the two test wallets on chain, and after the run we looked the transaction up with a direct RPC query to confirm it independently. The Node run above did not record TCP sockets; the socket table earlier in this report comes from the measurement run, which only reads.
+
+[`examples/sign-and-relay.mjs`](../examples/sign-and-relay.mjs) closes the typed-nonce gap: it reads the nonce, gas price and balance through the mixnet before signing. So far only those reads have been run live, with an empty wallet: four of four answered through the mixnet in 9 to 16 s, no clearnet attempt, and it stopped before signing because the balance was 0 ([sign-reads-run.txt](sign-reads-run.txt)). The signing and relay steps of the example are covered by offline tests.

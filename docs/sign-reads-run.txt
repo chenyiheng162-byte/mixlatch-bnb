@@ -1,0 +1,8 @@
+[sign-and-relay] opening mixnet tunnel
+[sign-and-relay] tunnel up, clearnet guard armed
+[sign-and-relay] eth_chainId via mixnet bsc-testnet-dataseed.bnbchain.org: ok (8911 ms)
+[sign-and-relay] eth_getTransactionCount via mixnet bsc-testnet-dataseed.bnbchain.org: ok (12597 ms)
+[sign-and-relay] eth_gasPrice via mixnet bsc-testnet-dataseed.bnbchain.org: ok (14148 ms)
+[sign-and-relay] eth_getBalance via mixnet bsc-testnet-dataseed.bnbchain.org: ok (15546 ms)
+[sign-and-relay] blocked clearnet attempts: 0
+[sign-and-relay] balance 0 tBNB does not cover 0.0000021; nothing signed
