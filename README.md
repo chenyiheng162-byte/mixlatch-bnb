@@ -15,6 +15,7 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 | Local RPC | `src/serve.mjs` | JSON-RPC on `127.0.0.1` for tools that take an RPC URL. Read methods and signed-transaction relay only; refuses signing methods, browser requests and foreign `Host` headers. |
 | Browser guard | `web/index.html` | A Content-Security-Policy that leaves the RPC hosts out of `connect-src`. |
 | BNB calls | `src/bnb.mjs` | Block, BNB balance and token balances in one Multicall3 call; relay of an already signed transaction and waiting for its receipt. |
+| Signing example | `examples/sign-and-relay.mjs` | Reads nonce, gas price and balance through the mixnet, signs a BSC testnet transfer on your machine, relays it and waits for the block. |
 | Agent | `bin/mixlatch.mjs` | `status`, `watch`, `broadcast` and `serve` on BSC, BSC testnet and opBNB. `watch` retries, and opens a new tunnel in a new process when the old one stops working. |
 
 ## Run
@@ -31,6 +32,8 @@ node bin/mixlatch.mjs serve bsc-testnet  # http://127.0.0.1:8545, see below
 npm run bypass           # which ways around the mixnet the guard stops; offline
 node scripts/testnet-tx.mjs new          # throwaway testnet key in ~/.config/mixlatch-testnet/; fund it with tBNB
 node scripts/testnet-tx.mjs 0            # signs a 0-value self-transfer offline (argument: nonce)
+node examples/sign-and-relay.mjs --dry-run  # reads the nonce through the mixnet, signs, does not send
+node examples/sign-and-relay.mjs         # the same, then relays and waits for the block
 npm run build && npx --yes serve web     # browser demo
 npm run report           # re-measures and writes docs/measurements.json
 ```
@@ -64,6 +67,12 @@ A signed BSC testnet transaction went out through the mixnet and was mined: [`0x
 If the node takes a transaction but its reply is lost, the retry gets "already known" or "nonce too low". Mixlatch treats that as sent (for "nonce too low", only if a receipt for this exact hash exists). That path is covered by unit tests; it did not occur in the testnet run.
 
 The project was renamed on 2026-12-23; `docs/broadcast-run.txt` and `docs/watch-run.txt` were recorded before that and keep their original line prefixes.
+
+## Sign locally, relay privately
+
+The relay above signed with a nonce typed by hand. [`examples/sign-and-relay.mjs`](examples/sign-and-relay.mjs) does the whole job in one process: after tunnel setup, the nonce, gas price and balance reads, the relay and the receipt polling all use the mixnet, and the private key is used only for signing on your machine. It signs for chain 97 only and signs nothing if the node reports another chain, a fee above 0.0005 tBNB or too little balance. If every reply to the relay is lost, it prints the signed transaction so you can relay the same one again instead of signing a second.
+
+Its tests run against a simulated node ([`test/sign-and-relay.test.mjs`](test/sign-and-relay.test.mjs)). On the live testnet only the reads have been run: with an empty wallet, all four answered through the mixnet in 17 to 24 s and it stopped before signing, as it should. The full run with a funded wallet has not been made yet.
 
 ## Routing and measurements
 
