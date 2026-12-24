@@ -13,8 +13,8 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 | Every outbound flow listed as mixnet or clearnet, with each exception explained | [Outbound flows](docs/ROUTING_REPORT.md#outbound-flows) |
 | Source IP with and without the mixnet | Web demo, "Compare source IP" button; [report](docs/ROUTING_REPORT.md#source-ip); [routing-check workflow](.github/workflows/routing-check.yml) |
 | Detection or prevention of an accidental bypass | `npm run bypass` (offline); [bypass table](docs/ROUTING_REPORT.md#accidental-bypass); web demo, "Try a clearnet bypass" |
-| Latency of at least three flows with and without the mixnet | [Latency](docs/ROUTING_REPORT.md#latency-milliseconds); `npm run report` |
-| Working end to end on BNB Chain | Web demo; [`status`, `serve` and relay logs](docs/ROUTING_REPORT.md#end-to-end-on-bnb-chain) |
+| Latency of at least three flows with and without the mixnet | [Latency](docs/ROUTING_REPORT.md#latency-milliseconds): several tunnels and exits, raw samples in [`docs/latency/`](docs/latency/), tables recomputed by `node scripts/latency-summary.mjs` |
+| Working end to end on BNB Chain | Web demo (read a wallet, relay a signed testnet transaction); [`status`, `serve` and relay logs](docs/ROUTING_REPORT.md#end-to-end-on-bnb-chain) |
 
 ## BNB stack used
 
@@ -32,7 +32,7 @@ Mixlatch deploys no contract of its own: it protects the network path, not on-ch
 | Transport | `src/transport.mjs` | HTTPS-only JSON-RPC with endpoint failover and timeouts. It has no default `fetch`, so it cannot fall back to clearnet. |
 | Node guard | `src/guard.mjs` | After the tunnel is up, refuses and records new TCP connections, DNS queries and UDP sends, except to `*.nymtech.net`, and refuses to start child processes, worker threads or native addons. |
 | Local RPC | `src/serve.mjs` | JSON-RPC on `127.0.0.1` for tools that take an RPC URL. Read methods and signed-transaction relay only; refuses signing methods, browser requests and foreign `Host` headers. |
-| Browser demo | `web/index.html` | A wallet check through the mixnet under a Content-Security-Policy that leaves the RPC hosts out of `connect-src`, and a source IP comparison. |
+| Browser demo | `web/index.html` | A wallet check through the mixnet under a Content-Security-Policy that leaves the RPC hosts out of `connect-src`, a source IP comparison, and a box that relays a signed BSC testnet transaction. |
 | BNB calls | `src/bnb.mjs` | Block, BNB balance and token balances in one Multicall3 call; relay of an already signed transaction and waiting for its receipt. |
 | Signing example | `examples/sign-and-relay.mjs` | Reads nonce, gas price and balance through the mixnet, signs a BSC testnet transfer on your machine, relays it and waits for the block. |
 | Agent | `bin/mixlatch.mjs` | `status`, `watch`, `broadcast` and `serve` on BSC, BSC testnet and opBNB. `watch` retries, and opens a new tunnel in a new process when the old one stops working. |
@@ -55,10 +55,12 @@ node scripts/testnet-tx.mjs 0            # signs a 0-value self-transfer offline
 node examples/sign-and-relay.mjs --dry-run  # reads the nonce through the mixnet, signs, does not send
 node examples/sign-and-relay.mjs         # the same, then relays and waits for the block
 npm run build && npx --yes serve web     # browser demo
-npm run report           # re-measures and writes docs/measurements.json
+npm run report           # re-measures on one tunnel and writes docs/measurements.json
+npm run report -- --rounds 3             # 20 requests per flow on each of 3+ tunnels, into docs/latency/
+node scripts/latency-summary.mjs         # median, p95 and success rate from those raw files
 ```
 
-In our runs the tunnel opened in about 10 seconds, a first request to a host took from 6 to over 40 seconds, repeats usually 1 to 4 seconds, and with some exit nodes requests timed out. This suits wallet monitoring and broadcasting, not trading.
+In our runs a tunnel that opened usually took 8 to 15 seconds (one took over 100) and repeats usually 1 to 4 seconds, with a slow tail (p95 up to 15 s over three tunnels on a busy machine). Opening can fail: in the last measurement session 8 of 11 tunnels did not open, and with some exit nodes requests time out ([latency](docs/ROUTING_REPORT.md#latency-milliseconds)). This suits wallet monitoring and broadcasting, not trading.
 
 When a tunnel dies, `status`, `broadcast` and the signing example (only before it has signed) start again in a new process with a new tunnel (up to 3, or `MIXLATCH_TUNNELS`), and `watch` keeps doing so. A silent exit can take a few minutes to be given up on. `serve` and the web demo need a restart or reload.
 
@@ -100,6 +102,10 @@ It has been run end to end on BSC testnet three times on 2026-12-24 with a funde
 node scripts/testnet-tx.mjs new          # prints the test address; fund it with tBNB
 node --import ./scripts/watch-probe.mjs examples/sign-and-relay.mjs --value 0.00001
 ```
+
+## Relay from the web page
+
+The demo has a box for a transaction you signed elsewhere (your wallet or a script). It relays it through the mixnet and waits for the block, and takes no private key. Before a tunnel is opened the bytes are parsed: only a signed transaction for chain 97 passes. Mainnet and other chains, legacy transactions without a chain id (replayable anywhere), unsigned transactions and anything that is not a transaction are refused and nothing is sent ([`test/relay.test.mjs`](test/relay.test.mjs)). `node scripts/web-relay.mjs <signed raw tx>` presses the button in headless Chrome. So far the box has been run with a replay of an already mined testnet transaction, not with a new one ([log](docs/web-relay-run.txt)).
 
 ## BEP-20 balances through Multicall3
 

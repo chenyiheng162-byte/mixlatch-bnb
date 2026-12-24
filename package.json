@@ -14,7 +14,7 @@
     "mixlatch": "bin/mixlatch.mjs"
   },
   "scripts": {
-    "test": "node --test test/core.test.mjs test/serve-watch.test.mjs test/bypass.test.mjs test/sign-and-relay.test.mjs test/relay.test.mjs",
+    "test": "node --test test/core.test.mjs test/serve-watch.test.mjs test/bypass.test.mjs test/sign-and-relay.test.mjs test/relay.test.mjs test/latency.test.mjs",
     "bypass": "node scripts/bypass.mjs",
     "report": "node scripts/report.mjs",
     "build": "esbuild web/app.mjs --bundle --format=esm --conditions=browser --outfile=web/dist/app.js"

@@ -1,0 +1,1244 @@
+{
+  "at": "2026-12-24T12:26:56.945Z",
+  "node": "v26.15.1",
+  "planned": 20,
+  "flowNames": [
+    "BSC testnet eth_call (wallet status)",
+    "BSC mainnet eth_call (wallet status)",
+    "opBNB eth_call (wallet status)",
+    "BSC testnet eth_getTransactionCount (signing preflight)",
+    "BSC testnet eth_getTransactionReceipt",
+    "BSC testnet eth_gasPrice",
+    "BSC testnet eth_getLogs (latest block)"
+  ],
+  "load": [
+    35,
+    38,
+    40
+  ],
+  "clearIp": "withheld",
+  "sameIp": false,
+  "mixIp": "195.35.x.x",
+  "exitIp": "195.35.2.96",
+  "flows": {
+    "BSC testnet eth_call (wallet status)": {
+      "url": "bsc-testnet-dataseed.bnbchain.org",
+      "cold": true,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 869
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 205
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 179
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 210
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 179
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 178
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 17616
+        },
+        {
+          "ok": true,
+          "ms": 4245
+        },
+        {
+          "ok": true,
+          "ms": 4871
+        },
+        {
+          "ok": true,
+          "ms": 7978
+        },
+        {
+          "ok": true,
+          "ms": 12032
+        },
+        {
+          "ok": true,
+          "ms": 5187
+        },
+        {
+          "ok": true,
+          "ms": 2289
+        },
+        {
+          "ok": true,
+          "ms": 3080
+        },
+        {
+          "ok": true,
+          "ms": 8234
+        },
+        {
+          "ok": true,
+          "ms": 3193
+        },
+        {
+          "ok": true,
+          "ms": 2067
+        },
+        {
+          "ok": true,
+          "ms": 3690
+        },
+        {
+          "ok": true,
+          "ms": 2968
+        },
+        {
+          "ok": true,
+          "ms": 2369
+        },
+        {
+          "ok": true,
+          "ms": 3479
+        },
+        {
+          "ok": true,
+          "ms": 3201
+        },
+        {
+          "ok": true,
+          "ms": 2382
+        },
+        {
+          "ok": true,
+          "ms": 2958
+        },
+        {
+          "ok": true,
+          "ms": 5045
+        },
+        {
+          "ok": true,
+          "ms": 12227
+        }
+      ]
+    },
+    "BSC mainnet eth_call (wallet status)": {
+      "url": "bsc-dataseed.bnbchain.org",
+      "cold": true,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 814
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 174
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 171
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 171
+        },
+        {
+          "ok": true,
+          "ms": 170
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 173
+        },
+        {
+          "ok": true,
+          "ms": 173
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 170
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 173
+        },
+        {
+          "ok": true,
+          "ms": 172
+        },
+        {
+          "ok": true,
+          "ms": 191
+        },
+        {
+          "ok": true,
+          "ms": 173
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 27173
+        },
+        {
+          "ok": false,
+          "ms": 2,
+          "error": "hyper error: operation was canceled"
+        },
+        {
+          "ok": true,
+          "ms": 15087
+        },
+        {
+          "ok": true,
+          "ms": 10352
+        },
+        {
+          "ok": true,
+          "ms": 11266
+        },
+        {
+          "ok": true,
+          "ms": 4537
+        },
+        {
+          "ok": true,
+          "ms": 2312
+        },
+        {
+          "ok": true,
+          "ms": 2821
+        },
+        {
+          "ok": true,
+          "ms": 2474
+        },
+        {
+          "ok": true,
+          "ms": 2923
+        },
+        {
+          "ok": true,
+          "ms": 2810
+        },
+        {
+          "ok": true,
+          "ms": 3865
+        },
+        {
+          "ok": true,
+          "ms": 4435
+        },
+        {
+          "ok": true,
+          "ms": 3413
+        },
+        {
+          "ok": true,
+          "ms": 5826
+        },
+        {
+          "ok": true,
+          "ms": 2903
+        },
+        {
+          "ok": true,
+          "ms": 2890
+        },
+        {
+          "ok": true,
+          "ms": 2783
+        },
+        {
+          "ok": true,
+          "ms": 4052
+        },
+        {
+          "ok": true,
+          "ms": 4501
+        }
+      ]
+    },
+    "opBNB eth_call (wallet status)": {
+      "url": "opbnb-mainnet-rpc.bnbchain.org",
+      "cold": true,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 861
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 181
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 179
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 187
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 28973
+        },
+        {
+          "ok": true,
+          "ms": 2844
+        },
+        {
+          "ok": true,
+          "ms": 2991
+        },
+        {
+          "ok": true,
+          "ms": 3987
+        },
+        {
+          "ok": true,
+          "ms": 14168
+        },
+        {
+          "ok": true,
+          "ms": 6063
+        },
+        {
+          "ok": true,
+          "ms": 6323
+        },
+        {
+          "ok": true,
+          "ms": 2994
+        },
+        {
+          "ok": true,
+          "ms": 12580
+        },
+        {
+          "ok": true,
+          "ms": 3372
+        },
+        {
+          "ok": true,
+          "ms": 3280
+        },
+        {
+          "ok": true,
+          "ms": 3374
+        },
+        {
+          "ok": true,
+          "ms": 3638
+        },
+        {
+          "ok": true,
+          "ms": 3664
+        },
+        {
+          "ok": true,
+          "ms": 3740
+        },
+        {
+          "ok": true,
+          "ms": 2868
+        },
+        {
+          "ok": true,
+          "ms": 3170
+        },
+        {
+          "ok": true,
+          "ms": 2936
+        },
+        {
+          "ok": true,
+          "ms": 3760
+        },
+        {
+          "ok": true,
+          "ms": 3134
+        }
+      ]
+    },
+    "BSC testnet eth_getTransactionCount (signing preflight)": {
+      "url": "bsc-testnet-dataseed.bnbchain.org",
+      "cold": false,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 700
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 246
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 181
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 179
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 175
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 2718
+        },
+        {
+          "ok": true,
+          "ms": 3240
+        },
+        {
+          "ok": true,
+          "ms": 967
+        },
+        {
+          "ok": true,
+          "ms": 1637
+        },
+        {
+          "ok": true,
+          "ms": 6704
+        },
+        {
+          "ok": true,
+          "ms": 4791
+        },
+        {
+          "ok": true,
+          "ms": 2969
+        },
+        {
+          "ok": true,
+          "ms": 1114
+        },
+        {
+          "ok": true,
+          "ms": 6485
+        },
+        {
+          "ok": true,
+          "ms": 1020
+        },
+        {
+          "ok": true,
+          "ms": 1599
+        },
+        {
+          "ok": true,
+          "ms": 1610
+        },
+        {
+          "ok": true,
+          "ms": 1417
+        },
+        {
+          "ok": true,
+          "ms": 1720
+        },
+        {
+          "ok": true,
+          "ms": 2669
+        },
+        {
+          "ok": true,
+          "ms": 1795
+        },
+        {
+          "ok": true,
+          "ms": 1134
+        },
+        {
+          "ok": true,
+          "ms": 2506
+        },
+        {
+          "ok": true,
+          "ms": 1806
+        },
+        {
+          "ok": true,
+          "ms": 1630
+        }
+      ]
+    },
+    "BSC testnet eth_getTransactionReceipt": {
+      "url": "bsc-testnet-dataseed.bnbchain.org",
+      "cold": false,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 181
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 181
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 182
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 1129
+        },
+        {
+          "ok": true,
+          "ms": 1440
+        },
+        {
+          "ok": true,
+          "ms": 1677
+        },
+        {
+          "ok": true,
+          "ms": 1801
+        },
+        {
+          "ok": true,
+          "ms": 4675
+        },
+        {
+          "ok": true,
+          "ms": 2813
+        },
+        {
+          "ok": true,
+          "ms": 3119
+        },
+        {
+          "ok": true,
+          "ms": 1388
+        },
+        {
+          "ok": true,
+          "ms": 1310
+        },
+        {
+          "ok": true,
+          "ms": 1422
+        },
+        {
+          "ok": true,
+          "ms": 1698
+        },
+        {
+          "ok": true,
+          "ms": 1393
+        },
+        {
+          "ok": true,
+          "ms": 1247
+        },
+        {
+          "ok": true,
+          "ms": 1356
+        },
+        {
+          "ok": true,
+          "ms": 1307
+        },
+        {
+          "ok": true,
+          "ms": 1278
+        },
+        {
+          "ok": true,
+          "ms": 1696
+        },
+        {
+          "ok": true,
+          "ms": 1256
+        },
+        {
+          "ok": true,
+          "ms": 1800
+        },
+        {
+          "ok": true,
+          "ms": 1572
+        }
+      ]
+    },
+    "BSC testnet eth_gasPrice": {
+      "url": "bsc-testnet-dataseed.bnbchain.org",
+      "cold": false,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 178
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 174
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 177
+        },
+        {
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "ok": true,
+          "ms": 180
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "ok": true,
+          "ms": 177
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 3288
+        },
+        {
+          "ok": true,
+          "ms": 1099
+        },
+        {
+          "ok": true,
+          "ms": 3674
+        },
+        {
+          "ok": true,
+          "ms": 5838
+        },
+        {
+          "ok": true,
+          "ms": 7859
+        },
+        {
+          "ok": true,
+          "ms": 2265
+        },
+        {
+          "ok": true,
+          "ms": 2000
+        },
+        {
+          "ok": true,
+          "ms": 1220
+        },
+        {
+          "ok": true,
+          "ms": 1562
+        },
+        {
+          "ok": true,
+          "ms": 1378
+        },
+        {
+          "ok": true,
+          "ms": 2831
+        },
+        {
+          "ok": true,
+          "ms": 1928
+        },
+        {
+          "ok": true,
+          "ms": 1771
+        },
+        {
+          "ok": true,
+          "ms": 1899
+        },
+        {
+          "ok": true,
+          "ms": 1430
+        },
+        {
+          "ok": true,
+          "ms": 3805
+        },
+        {
+          "ok": true,
+          "ms": 1477
+        },
+        {
+          "ok": true,
+          "ms": 2415
+        },
+        {
+          "ok": true,
+          "ms": 2422
+        },
+        {
+          "ok": true,
+          "ms": 2415
+        }
+      ]
+    },
+    "BSC testnet eth_getLogs (latest block)": {
+      "url": "bsc-testnet-rpc.publicnode.com",
+      "cold": true,
+      "clear": [
+        {
+          "ok": true,
+          "ms": 424
+        },
+        {
+          "ok": true,
+          "ms": 201
+        },
+        {
+          "ok": true,
+          "ms": 194
+        },
+        {
+          "ok": true,
+          "ms": 181
+        },
+        {
+          "ok": true,
+          "ms": 188
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 191
+        },
+        {
+          "ok": true,
+          "ms": 190
+        },
+        {
+          "ok": true,
+          "ms": 242
+        },
+        {
+          "ok": true,
+          "ms": 186
+        },
+        {
+          "ok": true,
+          "ms": 191
+        },
+        {
+          "ok": true,
+          "ms": 197
+        },
+        {
+          "ok": true,
+          "ms": 198
+        },
+        {
+          "ok": true,
+          "ms": 192
+        },
+        {
+          "ok": true,
+          "ms": 186
+        },
+        {
+          "ok": true,
+          "ms": 192
+        },
+        {
+          "ok": true,
+          "ms": 226
+        },
+        {
+          "ok": true,
+          "ms": 185
+        },
+        {
+          "ok": true,
+          "ms": 185
+        }
+      ],
+      "mix": [
+        {
+          "ok": true,
+          "ms": 25275
+        },
+        {
+          "ok": true,
+          "ms": 5517
+        },
+        {
+          "ok": true,
+          "ms": 1108
+        },
+        {
+          "ok": true,
+          "ms": 9067
+        },
+        {
+          "ok": true,
+          "ms": 3824
+        },
+        {
+          "ok": true,
+          "ms": 1030
+        },
+        {
+          "ok": true,
+          "ms": 1229
+        },
+        {
+          "ok": true,
+          "ms": 1519
+        },
+        {
+          "ok": true,
+          "ms": 1489
+        },
+        {
+          "ok": true,
+          "ms": 1309
+        },
+        {
+          "ok": true,
+          "ms": 1103
+        },
+        {
+          "ok": true,
+          "ms": 2169
+        },
+        {
+          "ok": true,
+          "ms": 985
+        },
+        {
+          "ok": true,
+          "ms": 1989
+        },
+        {
+          "ok": true,
+          "ms": 1216
+        },
+        {
+          "ok": true,
+          "ms": 1478
+        },
+        {
+          "ok": true,
+          "ms": 1442
+        },
+        {
+          "ok": true,
+          "ms": 4708
+        },
+        {
+          "ok": true,
+          "ms": 2080
+        },
+        {
+          "ok": true,
+          "ms": 1547
+        }
+      ]
+    }
+  },
+  "wallet": null,
+  "bypass": [
+    {
+      "label": "global fetch",
+      "blocked": true,
+      "error": "mixlatch: blocked clearnet tcp to bsc-dataseed.bnbchain.org:443"
+    },
+    {
+      "label": "raw TCP socket",
+      "blocked": true,
+      "error": "mixlatch: blocked clearnet tcp to 192.0.2.1:443"
+    },
+    {
+      "label": "dns.lookup",
+      "blocked": true,
+      "error": "mixlatch: blocked clearnet dns to example.com"
+    },
+    {
+      "label": "node:https",
+      "blocked": true,
+      "error": "mixlatch: blocked clearnet tcp to api.ipify.org:443"
+    }
+  ],
+  "ipr": "Ff7wZcwWNF5PMV5WUxNYWP3eVsCFxwMfCE9ZNgfGMDgN.DEDyCFKuVRce6E4Ydor91FfyyjvMCH3ETRnJ46bQ3t1g@8xtW6GxH74tsBF97h45Gc2Ujn858jBUPfAnHwAg739HV",
+  "setupMs": 8053,
+  "sockets": {
+    "baseline api.ipify.org:443": 1,
+    "baseline bsc-testnet-dataseed.bnbchain.org:443": 2,
+    "baseline bsc-dataseed.bnbchain.org:443": 1,
+    "baseline opbnb-mainnet-rpc.bnbchain.org:443": 1,
+    "baseline bsc-testnet-rpc.publicnode.com:443": 1,
+    "setup validator.nymtech.net:443": 3,
+    "setup stake-04.turquoiselab.io:9001": 2,
+    "app validator.nymtech.net:443": 3
+  },
+  "blocked": [
+    "tcp bsc-dataseed.bnbchain.org:443",
+    "tcp 192.0.2.1:443",
+    "dns example.com",
+    "tcp api.ipify.org:443"
+  ],
+  "done": true
+}

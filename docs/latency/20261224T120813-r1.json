@@ -1,0 +1,37 @@
+{
+  "at": "2026-12-24T12:09:01.290Z",
+  "node": "v26.15.1",
+  "planned": 20,
+  "flowNames": [
+    "BSC testnet eth_call (wallet status)",
+    "BSC mainnet eth_call (wallet status)",
+    "opBNB eth_call (wallet status)",
+    "BSC testnet eth_getTransactionCount (signing preflight)",
+    "BSC testnet eth_getTransactionReceipt",
+    "BSC testnet eth_gasPrice",
+    "BSC testnet eth_getLogs (latest block)"
+  ],
+  "load": [
+    44,
+    34,
+    36
+  ],
+  "clearIp": "withheld",
+  "sameIp": null,
+  "mixIp": null,
+  "exitIp": null,
+  "flows": {},
+  "wallet": null,
+  "bypass": [],
+  "setupError": "operation timed out",
+  "sockets": {
+    "baseline api.ipify.org:443": 1,
+    "baseline bsc-testnet-dataseed.bnbchain.org:443": 2,
+    "baseline bsc-dataseed.bnbchain.org:443": 1,
+    "baseline opbnb-mainnet-rpc.bnbchain.org:443": 1,
+    "baseline bsc-testnet-rpc.publicnode.com:443": 1,
+    "setup validator.nymtech.net:443": 3,
+    "setup pulse9.nymgateway.com:9001": 2
+  },
+  "blocked": []
+}
