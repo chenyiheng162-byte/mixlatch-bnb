@@ -1,7 +1,7 @@
 import { getAddress } from 'viem';
 import { openMixnet } from '../src/mixnet.mjs';
 import { createMixRpc } from '../src/transport.mjs';
-import { CHAINS, walletStatus } from '../src/bnb.mjs';
+import { CHAINS, broadcast, checkTestnetTx, waitForReceipt, walletStatus } from '../src/bnb.mjs';
 
 const $ = (id) => document.getElementById(id);
 let lines = [];
@@ -17,7 +17,7 @@ const openTunnel = () => {
   return tunnel;
 };
 // one tunnel, one action at a time
-const busy = (on) => { $('go').disabled = on; $('ip').disabled = on; };
+const busy = (on) => { $('go').disabled = on; $('ip').disabled = on; $('send').disabled = on; };
 
 $('go').onclick = async () => {
   const chain = $('chain').value;
@@ -39,10 +39,7 @@ $('go').onclick = async () => {
     connected = true;
     step = 'Tunnel ready, asking the RPC node through it';
     tick();
-    const rpc = createMixRpc({
-      endpoints: CHAINS[chain].endpoints, fetch: net.fetch,
-      onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? 'ok' : a.error} (${a.ms} ms)`),
-    });
+    const rpc = rpcFor(chain, net);
     const s = await walletStatus(rpc, chain, who);
     log(JSON.stringify(s, null, 2));
     const rows = [['Network', `${chain} (chain id ${s.chainId})`], ['Block', s.block], [chain === 'bsc-testnet' ? 'tBNB' : 'BNB', s.native], ...Object.entries(s.tokens), ['Address', s.address]];
@@ -52,6 +49,49 @@ $('go').onclick = async () => {
   } catch (e) {
     log(`failed: ${e.message}`);
     show('status', 'fail', `Failed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, '')}. Nothing was sent in clear. ${connected ? 'Try again, or reload the page for a new tunnel.' : 'Reload the page to try a new tunnel.'}`);
+  } finally {
+    clearInterval(timer);
+    busy(false);
+  }
+};
+
+const rpcFor = (chain, net) => createMixRpc({
+  endpoints: CHAINS[chain].endpoints, fetch: net.fetch,
+  onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? 'ok' : a.error} (${a.ms} ms)`),
+});
+
+// Relays a transaction the visitor signed elsewhere. BSC testnet only, whatever the network
+// menu says; it is checked before a tunnel is opened and the page never sees a key.
+$('send').onclick = async () => {
+  let tx;
+  try { tx = checkTestnetTx($('raw').value); }
+  catch (e) {
+    if (/private key/.test(e.message)) $('raw').value = '';
+    return show('relay', 'fail', `Refused: ${e.message}.`);
+  }
+  busy(true);
+  const started = Date.now();
+  const elapsed = () => `${Math.round((Date.now() - started) / 1000)} s`;
+  let step = 'Connecting to the mixnet';
+  const tick = () => show('relay', 'busy', `${step}… ${elapsed()} elapsed`);
+  tick();
+  const timer = setInterval(tick, 500);
+  let sending = false;
+  const link = () => Object.assign(document.createElement('a'), { href: `https://testnet.bscscan.com/tx/${tx.hash}`, textContent: tx.hash, rel: 'noreferrer', target: '_blank' });
+  try {
+    const rpc = rpcFor('bsc-testnet', await openTunnel());
+    step = 'Tunnel ready, relaying';
+    sending = true;
+    await broadcast(rpc, tx.raw);
+    step = 'Accepted by the node, waiting for a block';
+    const r = await waitForReceipt(rpc, tx.hash);
+    log(JSON.stringify(r, null, 2));
+    show('relay', r.success ? 'ok' : 'fail', `${r.success ? 'Mined' : 'Mined but reverted'} in block ${r.block}, relayed through the mixnet in ${elapsed()}. `);
+    $('relay').append(link());
+  } catch (e) {
+    log(`relay failed: ${e.message}`);
+    show('relay', 'fail', `Not confirmed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, '')}. ${sending ? 'It may still have been sent; relaying the same bytes again cannot pay twice. ' : 'Nothing was sent. Reload the page to try a new tunnel. '}`);
+    if (sending) $('relay').append(link());
   } finally {
     clearInterval(timer);
     busy(false);

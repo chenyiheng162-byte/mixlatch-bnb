@@ -1139,7 +1139,7 @@ var init_pad = __esm({
 });
 
 // node_modules/viem/_esm/errors/encoding.js
-var IntegerOutOfRangeError, InvalidBytesBooleanError, SizeOverflowError;
+var IntegerOutOfRangeError, InvalidBytesBooleanError, InvalidHexValueError, RlpDepthLimitExceededError, RlpListBoundaryExceededError, RlpNonCanonicalError, RlpTrailingBytesError, SizeOverflowError;
 var init_encoding = __esm({
   "node_modules/viem/_esm/errors/encoding.js"() {
     init_base();
@@ -1153,6 +1153,35 @@ var init_encoding = __esm({
         super(`Bytes value "${bytes}" is not a valid boolean. The bytes array must contain a single byte of either a 0 or 1 value.`, {
           name: "InvalidBytesBooleanError"
         });
+      }
+    };
+    InvalidHexValueError = class extends BaseError2 {
+      constructor(value) {
+        super(`Hex value "${value}" is an odd length (${value.length}). It must be an even length.`, { name: "InvalidHexValueError" });
+      }
+    };
+    RlpDepthLimitExceededError = class extends BaseError2 {
+      constructor({ limit }) {
+        super(`RLP depth limit of \`${limit}\` exceeded.`, {
+          name: "RlpDepthLimitExceededError"
+        });
+      }
+    };
+    RlpListBoundaryExceededError = class extends BaseError2 {
+      constructor({ consumed, declared }) {
+        super(`RLP list items consumed \`${consumed}\` bytes but the list declared a length of \`${declared}\`.`, { name: "RlpListBoundaryExceededError" });
+      }
+    };
+    RlpNonCanonicalError = class extends BaseError2 {
+      constructor({ reason }) {
+        super(`RLP payload is not canonically encoded: ${reason}.`, {
+          name: "RlpNonCanonicalError"
+        });
+      }
+    };
+    RlpTrailingBytesError = class extends BaseError2 {
+      constructor({ count }) {
+        super(`RLP payload encodes a single item, but \`${count}\` trailing ${count === 1 ? "byte remains" : "bytes remain"}.`, { name: "RlpTrailingBytesError" });
       }
     };
     SizeOverflowError = class extends BaseError2 {
@@ -3218,13 +3247,230 @@ function format(value, decimals = 0) {
   const fraction = display.slice(split2, end);
   return `${negative ? "-" : ""}${integer || "0"}${fraction ? `.${fraction}` : ""}`;
 }
-var InvalidDecimalsError;
+function formatGwei(wei, unit = "wei") {
+  return format(wei, exponents.gwei - exponents[unit]);
+}
+var exponents, InvalidDecimalsError;
 var init_Value = __esm({
   "node_modules/viem/_esm/utils/unit/Value.js"() {
+    exponents = {
+      wei: 0,
+      gwei: 9,
+      szabo: 12,
+      finney: 15,
+      ether: 18
+    };
     InvalidDecimalsError = class extends Error {
       name = "Value.InvalidDecimalsError";
       constructor({ decimals }) {
         super(`\`decimals\` must be a non-negative integer. Got \`${decimals}\`.`);
+      }
+    };
+  }
+});
+
+// node_modules/viem/_esm/utils/unit/formatGwei.js
+function formatGwei2(wei, unit = "wei") {
+  return formatGwei(wei, unit);
+}
+var init_formatGwei = __esm({
+  "node_modules/viem/_esm/utils/unit/formatGwei.js"() {
+    init_Value();
+  }
+});
+
+// node_modules/viem/_esm/errors/transaction.js
+var InvalidLegacyVError, InvalidYParityError, InvalidSerializedTransactionTypeError, InvalidSerializedTransactionError, InvalidStorageKeySizeError;
+var init_transaction = __esm({
+  "node_modules/viem/_esm/errors/transaction.js"() {
+    init_base();
+    InvalidLegacyVError = class extends BaseError2 {
+      constructor({ v }) {
+        super(`Invalid \`v\` value "${v}". Expected 27 or 28.`, {
+          name: "InvalidLegacyVError"
+        });
+      }
+    };
+    InvalidYParityError = class extends BaseError2 {
+      constructor({ yParity }) {
+        super(`Invalid \`yParity\` value "${yParity}". Expected 0 or 1.`, {
+          name: "InvalidYParityError"
+        });
+      }
+    };
+    InvalidSerializedTransactionTypeError = class extends BaseError2 {
+      serializedType;
+      constructor({ serializedType }) {
+        super(`Serialized transaction type "${serializedType}" is invalid.`, {
+          name: "InvalidSerializedTransactionTypeError"
+        });
+        this.serializedType = serializedType;
+      }
+    };
+    InvalidSerializedTransactionError = class extends BaseError2 {
+      serializedTransaction;
+      type;
+      constructor({ attributes, serializedTransaction, type }) {
+        const missing = Object.entries(attributes).map(([key, value]) => typeof value === "undefined" ? key : void 0).filter(Boolean);
+        super(`Invalid serialized transaction of type "${type}" was provided.`, {
+          metaMessages: [
+            `Serialized Transaction: "${serializedTransaction}"`,
+            missing.length > 0 ? `Missing Attributes: ${missing.join(", ")}` : ""
+          ].filter(Boolean),
+          name: "InvalidSerializedTransactionError"
+        });
+        this.serializedTransaction = serializedTransaction;
+        this.type = type;
+      }
+    };
+    InvalidStorageKeySizeError = class extends BaseError2 {
+      constructor({ storageKey }) {
+        super(`Size for storage key "${storageKey}" is invalid. Expected 32 bytes. Got ${Math.floor((storageKey.length - 2) / 2)} bytes.`, { name: "InvalidStorageKeySizeError" });
+      }
+    };
+  }
+});
+
+// node_modules/viem/_esm/errors/node.js
+var FeeCapTooHighError, TipAboveFeeCapError;
+var init_node = __esm({
+  "node_modules/viem/_esm/errors/node.js"() {
+    init_formatGwei();
+    init_base();
+    FeeCapTooHighError = class extends BaseError2 {
+      static nodeMessage = /max fee per gas higher than 2\^256-1|fee cap higher than 2\^256-1/;
+      constructor({ cause, maxFeePerGas } = {}) {
+        super(`The fee cap (\`maxFeePerGas\`${typeof maxFeePerGas === "bigint" ? ` = ${formatGwei2(maxFeePerGas)} gwei` : ""}) cannot be higher than the maximum allowed value (2^256-1).`, {
+          cause,
+          name: "FeeCapTooHighError"
+        });
+      }
+    };
+    TipAboveFeeCapError = class extends BaseError2 {
+      static nodeMessage = /max priority fee per gas higher than max fee per gas|tip higher than fee cap/;
+      constructor({ cause, maxPriorityFeePerGas, maxFeePerGas } = {}) {
+        super([
+          `The provided tip (\`maxPriorityFeePerGas\`${typeof maxPriorityFeePerGas === "bigint" ? ` = ${formatGwei2(maxPriorityFeePerGas)} gwei` : ""}) cannot be higher than the fee cap (\`maxFeePerGas\`${typeof maxFeePerGas === "bigint" ? ` = ${formatGwei2(maxFeePerGas)} gwei` : ""}).`
+        ].join("\n"), {
+          cause,
+          name: "TipAboveFeeCapError"
+        });
+      }
+    };
+  }
+});
+
+// node_modules/viem/_esm/constants/number.js
+var maxInt8, maxInt16, maxInt24, maxInt32, maxInt40, maxInt48, maxInt56, maxInt64, maxInt72, maxInt80, maxInt88, maxInt96, maxInt104, maxInt112, maxInt120, maxInt128, maxInt136, maxInt144, maxInt152, maxInt160, maxInt168, maxInt176, maxInt184, maxInt192, maxInt200, maxInt208, maxInt216, maxInt224, maxInt232, maxInt240, maxInt248, maxInt256, minInt8, minInt16, minInt24, minInt32, minInt40, minInt48, minInt56, minInt64, minInt72, minInt80, minInt88, minInt96, minInt104, minInt112, minInt120, minInt128, minInt136, minInt144, minInt152, minInt160, minInt168, minInt176, minInt184, minInt192, minInt200, minInt208, minInt216, minInt224, minInt232, minInt240, minInt248, minInt256, maxUint8, maxUint16, maxUint24, maxUint32, maxUint40, maxUint48, maxUint56, maxUint64, maxUint72, maxUint80, maxUint88, maxUint96, maxUint104, maxUint112, maxUint120, maxUint128, maxUint136, maxUint144, maxUint152, maxUint160, maxUint168, maxUint176, maxUint184, maxUint192, maxUint200, maxUint208, maxUint216, maxUint224, maxUint232, maxUint240, maxUint248, maxUint256;
+var init_number = __esm({
+  "node_modules/viem/_esm/constants/number.js"() {
+    maxInt8 = 2n ** (8n - 1n) - 1n;
+    maxInt16 = 2n ** (16n - 1n) - 1n;
+    maxInt24 = 2n ** (24n - 1n) - 1n;
+    maxInt32 = 2n ** (32n - 1n) - 1n;
+    maxInt40 = 2n ** (40n - 1n) - 1n;
+    maxInt48 = 2n ** (48n - 1n) - 1n;
+    maxInt56 = 2n ** (56n - 1n) - 1n;
+    maxInt64 = 2n ** (64n - 1n) - 1n;
+    maxInt72 = 2n ** (72n - 1n) - 1n;
+    maxInt80 = 2n ** (80n - 1n) - 1n;
+    maxInt88 = 2n ** (88n - 1n) - 1n;
+    maxInt96 = 2n ** (96n - 1n) - 1n;
+    maxInt104 = 2n ** (104n - 1n) - 1n;
+    maxInt112 = 2n ** (112n - 1n) - 1n;
+    maxInt120 = 2n ** (120n - 1n) - 1n;
+    maxInt128 = 2n ** (128n - 1n) - 1n;
+    maxInt136 = 2n ** (136n - 1n) - 1n;
+    maxInt144 = 2n ** (144n - 1n) - 1n;
+    maxInt152 = 2n ** (152n - 1n) - 1n;
+    maxInt160 = 2n ** (160n - 1n) - 1n;
+    maxInt168 = 2n ** (168n - 1n) - 1n;
+    maxInt176 = 2n ** (176n - 1n) - 1n;
+    maxInt184 = 2n ** (184n - 1n) - 1n;
+    maxInt192 = 2n ** (192n - 1n) - 1n;
+    maxInt200 = 2n ** (200n - 1n) - 1n;
+    maxInt208 = 2n ** (208n - 1n) - 1n;
+    maxInt216 = 2n ** (216n - 1n) - 1n;
+    maxInt224 = 2n ** (224n - 1n) - 1n;
+    maxInt232 = 2n ** (232n - 1n) - 1n;
+    maxInt240 = 2n ** (240n - 1n) - 1n;
+    maxInt248 = 2n ** (248n - 1n) - 1n;
+    maxInt256 = 2n ** (256n - 1n) - 1n;
+    minInt8 = -(2n ** (8n - 1n));
+    minInt16 = -(2n ** (16n - 1n));
+    minInt24 = -(2n ** (24n - 1n));
+    minInt32 = -(2n ** (32n - 1n));
+    minInt40 = -(2n ** (40n - 1n));
+    minInt48 = -(2n ** (48n - 1n));
+    minInt56 = -(2n ** (56n - 1n));
+    minInt64 = -(2n ** (64n - 1n));
+    minInt72 = -(2n ** (72n - 1n));
+    minInt80 = -(2n ** (80n - 1n));
+    minInt88 = -(2n ** (88n - 1n));
+    minInt96 = -(2n ** (96n - 1n));
+    minInt104 = -(2n ** (104n - 1n));
+    minInt112 = -(2n ** (112n - 1n));
+    minInt120 = -(2n ** (120n - 1n));
+    minInt128 = -(2n ** (128n - 1n));
+    minInt136 = -(2n ** (136n - 1n));
+    minInt144 = -(2n ** (144n - 1n));
+    minInt152 = -(2n ** (152n - 1n));
+    minInt160 = -(2n ** (160n - 1n));
+    minInt168 = -(2n ** (168n - 1n));
+    minInt176 = -(2n ** (176n - 1n));
+    minInt184 = -(2n ** (184n - 1n));
+    minInt192 = -(2n ** (192n - 1n));
+    minInt200 = -(2n ** (200n - 1n));
+    minInt208 = -(2n ** (208n - 1n));
+    minInt216 = -(2n ** (216n - 1n));
+    minInt224 = -(2n ** (224n - 1n));
+    minInt232 = -(2n ** (232n - 1n));
+    minInt240 = -(2n ** (240n - 1n));
+    minInt248 = -(2n ** (248n - 1n));
+    minInt256 = -(2n ** (256n - 1n));
+    maxUint8 = 2n ** 8n - 1n;
+    maxUint16 = 2n ** 16n - 1n;
+    maxUint24 = 2n ** 24n - 1n;
+    maxUint32 = 2n ** 32n - 1n;
+    maxUint40 = 2n ** 40n - 1n;
+    maxUint48 = 2n ** 48n - 1n;
+    maxUint56 = 2n ** 56n - 1n;
+    maxUint64 = 2n ** 64n - 1n;
+    maxUint72 = 2n ** 72n - 1n;
+    maxUint80 = 2n ** 80n - 1n;
+    maxUint88 = 2n ** 88n - 1n;
+    maxUint96 = 2n ** 96n - 1n;
+    maxUint104 = 2n ** 104n - 1n;
+    maxUint112 = 2n ** 112n - 1n;
+    maxUint120 = 2n ** 120n - 1n;
+    maxUint128 = 2n ** 128n - 1n;
+    maxUint136 = 2n ** 136n - 1n;
+    maxUint144 = 2n ** 144n - 1n;
+    maxUint152 = 2n ** 152n - 1n;
+    maxUint160 = 2n ** 160n - 1n;
+    maxUint168 = 2n ** 168n - 1n;
+    maxUint176 = 2n ** 176n - 1n;
+    maxUint184 = 2n ** 184n - 1n;
+    maxUint192 = 2n ** 192n - 1n;
+    maxUint200 = 2n ** 200n - 1n;
+    maxUint208 = 2n ** 208n - 1n;
+    maxUint216 = 2n ** 216n - 1n;
+    maxUint224 = 2n ** 224n - 1n;
+    maxUint232 = 2n ** 232n - 1n;
+    maxUint240 = 2n ** 240n - 1n;
+    maxUint248 = 2n ** 248n - 1n;
+    maxUint256 = 2n ** 256n - 1n;
+  }
+});
+
+// node_modules/viem/_esm/errors/chain.js
+var InvalidChainIdError;
+var init_chain = __esm({
+  "node_modules/viem/_esm/errors/chain.js"() {
+    init_base();
+    InvalidChainIdError = class extends BaseError2 {
+      constructor({ chainId }) {
+        super(typeof chainId === "number" ? `Chain ID "${chainId}" is invalid.` : "Chain ID is invalid.", { name: "InvalidChainIdError" });
       }
     };
   }
@@ -3264,6 +3510,831 @@ var init_decodeFunctionResult = __esm({
 // node_modules/viem/_esm/index.js
 init_exports();
 
+// node_modules/viem/_esm/utils/blob/blobsToCommitments.js
+init_toBytes();
+init_toHex();
+function blobsToCommitments(parameters) {
+  const { kzg } = parameters;
+  const to = parameters.to ?? (typeof parameters.blobs[0] === "string" ? "hex" : "bytes");
+  const blobs = typeof parameters.blobs[0] === "string" ? parameters.blobs.map((x) => hexToBytes(x)) : parameters.blobs;
+  const commitments = [];
+  for (const blob of blobs)
+    commitments.push(Uint8Array.from(kzg.blobToKzgCommitment(blob)));
+  return to === "bytes" ? commitments : commitments.map((x) => bytesToHex(x));
+}
+
+// node_modules/viem/_esm/utils/blob/blobsToProofs.js
+init_toBytes();
+init_toHex();
+function blobsToProofs(parameters) {
+  const { kzg } = parameters;
+  const to = parameters.to ?? (typeof parameters.blobs[0] === "string" ? "hex" : "bytes");
+  const blobs = typeof parameters.blobs[0] === "string" ? parameters.blobs.map((x) => hexToBytes(x)) : parameters.blobs;
+  const commitments = typeof parameters.commitments[0] === "string" ? parameters.commitments.map((x) => hexToBytes(x)) : parameters.commitments;
+  const proofs = [];
+  for (let i = 0; i < blobs.length; i++) {
+    const blob = blobs[i];
+    const commitment = commitments[i];
+    proofs.push(Uint8Array.from(kzg.computeBlobKzgProof(blob, commitment)));
+  }
+  return to === "bytes" ? proofs : proofs.map((x) => bytesToHex(x));
+}
+
+// node_modules/viem/_esm/constants/blob.js
+var blobsPerTransaction = 6;
+var bytesPerFieldElement = 32;
+var fieldElementsPerBlob = 4096;
+var bytesPerBlob = bytesPerFieldElement * fieldElementsPerBlob;
+var maxBytesPerTransaction = bytesPerBlob * blobsPerTransaction - // terminator byte (0x80).
+1 - // zero byte (0x00) appended to each field element.
+1 * fieldElementsPerBlob * blobsPerTransaction;
+
+// node_modules/viem/_esm/constants/kzg.js
+var versionedHashVersionKzg = 1;
+
+// node_modules/viem/_esm/errors/blob.js
+init_base();
+var BlobSizeTooLargeError = class extends BaseError2 {
+  constructor({ maxSize, size: size2 }) {
+    super("Blob size is too large.", {
+      metaMessages: [`Max: ${maxSize} bytes`, `Given: ${size2} bytes`],
+      name: "BlobSizeTooLargeError"
+    });
+  }
+};
+var EmptyBlobError = class extends BaseError2 {
+  constructor() {
+    super("Blob data must not be empty.", { name: "EmptyBlobError" });
+  }
+};
+var InvalidVersionedHashSizeError = class extends BaseError2 {
+  constructor({ hash: hash2, size: size2 }) {
+    super(`Versioned hash "${hash2}" size is invalid.`, {
+      metaMessages: ["Expected: 32", `Received: ${size2}`],
+      name: "InvalidVersionedHashSizeError"
+    });
+  }
+};
+var InvalidVersionedHashVersionError = class extends BaseError2 {
+  constructor({ hash: hash2, version: version3 }) {
+    super(`Versioned hash "${hash2}" version is invalid.`, {
+      metaMessages: [
+        `Expected: ${versionedHashVersionKzg}`,
+        `Received: ${version3}`
+      ],
+      name: "InvalidVersionedHashVersionError"
+    });
+  }
+};
+
+// node_modules/viem/_esm/utils/blob/toBlobs.js
+init_cursor2();
+init_size();
+init_toBytes();
+init_toHex();
+function toBlobs(parameters) {
+  const to = parameters.to ?? (typeof parameters.data === "string" ? "hex" : "bytes");
+  const data = typeof parameters.data === "string" ? hexToBytes(parameters.data) : parameters.data;
+  const size_ = size(data);
+  if (!size_)
+    throw new EmptyBlobError();
+  if (size_ > maxBytesPerTransaction)
+    throw new BlobSizeTooLargeError({
+      maxSize: maxBytesPerTransaction,
+      size: size_
+    });
+  const blobs = [];
+  let active = true;
+  let position = 0;
+  while (active) {
+    const blob = createCursor(new Uint8Array(bytesPerBlob));
+    let size2 = 0;
+    while (size2 < fieldElementsPerBlob) {
+      const bytes = data.slice(position, position + (bytesPerFieldElement - 1));
+      blob.pushByte(0);
+      blob.pushBytes(bytes);
+      if (bytes.length < 31) {
+        blob.pushByte(128);
+        active = false;
+        break;
+      }
+      size2++;
+      position += 31;
+    }
+    blobs.push(blob);
+  }
+  return to === "bytes" ? blobs.map((x) => x.bytes) : blobs.map((x) => bytesToHex(x.bytes));
+}
+
+// node_modules/viem/_esm/utils/blob/toBlobSidecars.js
+function toBlobSidecars(parameters) {
+  const { data, kzg, to } = parameters;
+  const blobs = parameters.blobs ?? toBlobs({ data, to });
+  const commitments = parameters.commitments ?? blobsToCommitments({ blobs, kzg, to });
+  const proofs = parameters.proofs ?? blobsToProofs({ blobs, commitments, kzg, to });
+  const sidecars = [];
+  for (let i = 0; i < blobs.length; i++)
+    sidecars.push({
+      blob: blobs[i],
+      commitment: commitments[i],
+      proof: proofs[i]
+    });
+  return sidecars;
+}
+
+// node_modules/viem/_esm/utils/transaction/assertTransaction.js
+init_number();
+init_address();
+init_base();
+init_chain();
+init_encoding();
+init_node();
+init_isAddress();
+init_size();
+init_slice();
+init_fromHex();
+function assertTransactionEIP7702(transaction) {
+  const { authorizationList } = transaction;
+  if (authorizationList) {
+    for (const authorization of authorizationList) {
+      const { chainId } = authorization;
+      const address = authorization.address;
+      if (!isAddress(address))
+        throw new InvalidAddressError({ address });
+      if (chainId < 0)
+        throw new InvalidChainIdError({ chainId });
+    }
+  }
+  assertTransactionEIP1559(transaction);
+}
+function assertTransactionEIP4844(transaction) {
+  const { blobVersionedHashes } = transaction;
+  if (blobVersionedHashes) {
+    if (blobVersionedHashes.length === 0)
+      throw new EmptyBlobError();
+    for (const hash2 of blobVersionedHashes) {
+      const size_ = size(hash2);
+      const version3 = hexToNumber(slice(hash2, 0, 1));
+      if (size_ !== 32)
+        throw new InvalidVersionedHashSizeError({ hash: hash2, size: size_ });
+      if (version3 !== versionedHashVersionKzg)
+        throw new InvalidVersionedHashVersionError({
+          hash: hash2,
+          version: version3
+        });
+    }
+  }
+  assertTransactionEIP1559(transaction);
+}
+function assertTransactionEIP1559(transaction) {
+  const { chainId, maxPriorityFeePerGas, maxFeePerGas, to } = transaction;
+  if (chainId <= 0)
+    throw new InvalidChainIdError({ chainId });
+  if (to && !isAddress(to))
+    throw new InvalidAddressError({ address: to });
+  if (maxFeePerGas && maxFeePerGas > maxUint256)
+    throw new FeeCapTooHighError({ maxFeePerGas });
+  assertUint256(transaction.gas);
+  assertUint256(transaction.value);
+  if (typeof maxPriorityFeePerGas === "bigint" && typeof maxFeePerGas === "bigint" && maxPriorityFeePerGas > maxFeePerGas)
+    throw new TipAboveFeeCapError({ maxFeePerGas, maxPriorityFeePerGas });
+}
+function assertTransactionEIP2930(transaction) {
+  const { chainId, maxPriorityFeePerGas, gasPrice, maxFeePerGas, to } = transaction;
+  if (chainId <= 0)
+    throw new InvalidChainIdError({ chainId });
+  if (to && !isAddress(to))
+    throw new InvalidAddressError({ address: to });
+  if (maxPriorityFeePerGas || maxFeePerGas)
+    throw new BaseError2("`maxFeePerGas`/`maxPriorityFeePerGas` is not a valid EIP-2930 Transaction attribute.");
+  if (gasPrice && gasPrice > maxUint256)
+    throw new FeeCapTooHighError({ maxFeePerGas: gasPrice });
+  assertUint256(transaction.gas);
+  assertUint256(transaction.value);
+}
+function assertTransactionLegacy(transaction) {
+  const { chainId, maxPriorityFeePerGas, gasPrice, maxFeePerGas, to } = transaction;
+  if (to && !isAddress(to))
+    throw new InvalidAddressError({ address: to });
+  if (typeof chainId !== "undefined" && chainId <= 0)
+    throw new InvalidChainIdError({ chainId });
+  if (maxPriorityFeePerGas || maxFeePerGas)
+    throw new BaseError2("`maxFeePerGas`/`maxPriorityFeePerGas` is not a valid Legacy Transaction attribute.");
+  if (gasPrice && gasPrice > maxUint256)
+    throw new FeeCapTooHighError({ maxFeePerGas: gasPrice });
+  assertUint256(transaction.gas);
+  assertUint256(transaction.value);
+}
+function assertUint256(value) {
+  if (typeof value === "bigint" && value > maxUint256)
+    throw new IntegerOutOfRangeError({
+      max: maxUint256.toString(),
+      min: "0",
+      size: 32,
+      value: value.toString()
+    });
+}
+
+// node_modules/viem/_esm/utils/encoding/fromRlp.js
+init_base();
+init_cursor();
+init_encoding();
+init_cursor2();
+init_toBytes();
+init_toHex();
+var rlpDepthLimit = 1024;
+var hexRegex = /^0x[0-9a-fA-F]*$/;
+function fromRlp(value, to = "hex") {
+  if (typeof value === "string" && value.length > 3 && value.length % 2 !== 0)
+    throw new InvalidHexValueError(value);
+  if (to === "hex" && typeof value === "string" && hexRegex.test(value))
+    return fromRlpHex(value);
+  const bytes = typeof value === "string" ? hexToBytes(value) : value;
+  const cursor = createCursor(bytes, {
+    recursiveReadLimit: Number.POSITIVE_INFINITY
+  });
+  const result = fromRlpCursor(cursor, to);
+  if (cursor.position < cursor.bytes.length)
+    throw new RlpTrailingBytesError({
+      count: cursor.bytes.length - cursor.position
+    });
+  return result;
+}
+function fromRlpCursor(cursor, to = "hex", recursiveDepth = 0) {
+  if (recursiveDepth >= rlpDepthLimit)
+    throw new RlpDepthLimitExceededError({ limit: rlpDepthLimit });
+  if (cursor.bytes.length === 0)
+    return to === "hex" ? bytesToHex(cursor.bytes) : cursor.bytes;
+  const prefix = cursor.readByte();
+  if (prefix < 128)
+    cursor.decrementPosition(1);
+  if (prefix < 192) {
+    const length2 = readLength(cursor, prefix, 128);
+    const bytes = cursor.readBytes(length2);
+    if (prefix >= 128 && length2 === 1 && bytes[0] < 128)
+      throw new RlpNonCanonicalError({
+        reason: "single byte below `0x80` has a length prefix"
+      });
+    return to === "hex" ? bytesToHex(bytes) : bytes;
+  }
+  const length = readLength(cursor, prefix, 192);
+  return readList(cursor, length, to, recursiveDepth + 1);
+}
+function readLength(cursor, prefix, offset) {
+  if (offset === 128 && prefix < 128)
+    return 1;
+  if (prefix <= offset + 55)
+    return prefix - offset;
+  if (prefix === offset + 55 + 1) {
+    const length = cursor.readUint8();
+    if (length <= 55)
+      throw nonCanonicalLengthError(length);
+    return length;
+  }
+  if (prefix === offset + 55 + 2) {
+    const length = cursor.readUint16();
+    if (length <= 255)
+      throw nonCanonicalLengthError(length);
+    return length;
+  }
+  if (prefix === offset + 55 + 3) {
+    const length = cursor.readUint24();
+    if (length <= 65535)
+      throw nonCanonicalLengthError(length);
+    return length;
+  }
+  if (prefix === offset + 55 + 4) {
+    const length = cursor.readUint32();
+    if (length <= 16777215)
+      throw nonCanonicalLengthError(length);
+    return length;
+  }
+  throw new BaseError2("Invalid RLP prefix");
+}
+function nonCanonicalLengthError(length) {
+  return new RlpNonCanonicalError({
+    reason: `length \`${length}\` does not use the shortest length prefix`
+  });
+}
+function readList(cursor, length, to, recursiveDepth) {
+  const position = cursor.position;
+  const value = [];
+  while (cursor.position - position < length)
+    value.push(fromRlpCursor(cursor, to, recursiveDepth));
+  if (cursor.position - position !== length)
+    throw new RlpListBoundaryExceededError({
+      consumed: cursor.position - position,
+      declared: length
+    });
+  return value;
+}
+function fromRlpHex(value) {
+  const hex = value.slice(2).toLowerCase();
+  const source = hex.length % 2 ? `0${hex}` : hex;
+  const reader = {
+    assertPosition(position) {
+      if (position < 0 || position > this.length - 1)
+        throw new PositionOutOfBoundsError({ length: this.length, position });
+    },
+    length: source.length / 2,
+    position: 0,
+    readUint8() {
+      return readHexUint(this, 1);
+    },
+    readUint16() {
+      return readHexUint(this, 2);
+    },
+    readUint24() {
+      return readHexUint(this, 3);
+    },
+    readUint32() {
+      return readHexUint(this, 4);
+    },
+    source
+  };
+  if (reader.length === 0)
+    return "0x";
+  const result = fromRlpHexItem(reader, 0);
+  if (reader.position < reader.length)
+    throw new RlpTrailingBytesError({
+      count: reader.length - reader.position
+    });
+  return result;
+}
+function fromRlpHexItem(reader, recursiveDepth) {
+  if (recursiveDepth >= rlpDepthLimit)
+    throw new RlpDepthLimitExceededError({ limit: rlpDepthLimit });
+  const prefix = reader.readUint8();
+  if (prefix < 128)
+    reader.position--;
+  if (prefix < 192) {
+    const length2 = readLength(reader, prefix, 128);
+    const start = reader.position;
+    reader.assertPosition(start + length2 - 1);
+    reader.position += length2;
+    const value2 = reader.source.slice(start * 2, reader.position * 2);
+    if (prefix >= 128 && length2 === 1 && value2 < "80")
+      throw new RlpNonCanonicalError({
+        reason: "single byte below `0x80` has a length prefix"
+      });
+    if (length2 * 4 < reader.source.length)
+      return ["0x", value2].join("");
+    return `0x${value2}`;
+  }
+  const length = readLength(reader, prefix, 192);
+  const position = reader.position;
+  const value = [];
+  while (reader.position - position < length)
+    value.push(fromRlpHexItem(reader, recursiveDepth + 1));
+  if (reader.position - position !== length)
+    throw new RlpListBoundaryExceededError({
+      consumed: reader.position - position,
+      declared: length
+    });
+  return value;
+}
+function readHexUint(reader, size2) {
+  const { position } = reader;
+  reader.assertPosition(position + size2 - 1);
+  reader.position += size2;
+  return Number.parseInt(reader.source.slice(position * 2, reader.position * 2), 16);
+}
+
+// node_modules/viem/_esm/utils/hash/isHash.js
+init_isHex();
+function isHash(hash2) {
+  return isHex(hash2) && hash2.length === 66;
+}
+
+// node_modules/viem/_esm/utils/transaction/getSerializedTransactionType.js
+init_transaction();
+init_slice();
+init_fromHex();
+function getSerializedTransactionType(serializedTransaction) {
+  const serializedType = sliceHex(serializedTransaction, 0, 1);
+  if (serializedType === "0x04")
+    return "eip7702";
+  if (serializedType === "0x03")
+    return "eip4844";
+  if (serializedType === "0x02")
+    return "eip1559";
+  if (serializedType === "0x01")
+    return "eip2930";
+  if (serializedType !== "0x" && hexToNumber(serializedType) >= 192)
+    return "legacy";
+  throw new InvalidSerializedTransactionTypeError({ serializedType });
+}
+
+// node_modules/viem/_esm/utils/transaction/parseTransaction.js
+init_number();
+init_address();
+init_base();
+init_encoding();
+init_transaction();
+init_isAddress();
+init_isHex();
+init_pad();
+init_fromHex();
+function parseTransaction(serializedTransaction) {
+  const type = getSerializedTransactionType(serializedTransaction);
+  if (type === "eip1559")
+    return parseTransactionEIP1559(serializedTransaction);
+  if (type === "eip2930")
+    return parseTransactionEIP2930(serializedTransaction);
+  if (type === "eip4844")
+    return parseTransactionEIP4844(serializedTransaction);
+  if (type === "eip7702")
+    return parseTransactionEIP7702(serializedTransaction);
+  return parseTransactionLegacy(serializedTransaction);
+}
+function parseTransactionEIP7702(serializedTransaction) {
+  const transactionArray = toTransactionArray(serializedTransaction);
+  const [chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gas, to, value, data, accessList, authorizationList, v, r, s] = transactionArray;
+  if (transactionArray.length !== 10 && transactionArray.length !== 13)
+    throw new InvalidSerializedTransactionError({
+      attributes: {
+        chainId,
+        nonce,
+        maxPriorityFeePerGas,
+        maxFeePerGas,
+        gas,
+        to,
+        value,
+        data,
+        accessList,
+        authorizationList,
+        ...transactionArray.length > 9 ? {
+          v,
+          r,
+          s
+        } : {}
+      },
+      serializedTransaction,
+      type: "eip7702"
+    });
+  assertCanonicalIntegers([
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    value,
+    v,
+    r,
+    s
+  ]);
+  assertByteStrings([to, data]);
+  const transaction = {
+    chainId: hexToNumber(chainId),
+    to,
+    type: "eip7702"
+  };
+  if (isHex(gas) && gas !== "0x")
+    transaction.gas = hexToBigInt(gas);
+  if (isHex(data) && data !== "0x")
+    transaction.data = data;
+  if (isHex(nonce))
+    transaction.nonce = nonce === "0x" ? 0 : hexToNumber(nonce);
+  if (isHex(value) && value !== "0x")
+    transaction.value = hexToBigInt(value);
+  if (isHex(maxPriorityFeePerGas) && maxPriorityFeePerGas !== "0x")
+    transaction.maxPriorityFeePerGas = hexToBigInt(maxPriorityFeePerGas);
+  if (isHex(maxFeePerGas) && (maxFeePerGas !== "0x" || transaction.maxPriorityFeePerGas))
+    transaction.maxFeePerGas = maxFeePerGas === "0x" ? 0n : hexToBigInt(maxFeePerGas);
+  if (accessList.length !== 0 && accessList !== "0x")
+    transaction.accessList = parseAccessList(accessList);
+  if (authorizationList.length !== 0 && authorizationList !== "0x")
+    transaction.authorizationList = parseAuthorizationList(authorizationList);
+  assertTransactionEIP7702(transaction);
+  const signature = transactionArray.length === 13 ? parseEIP155Signature(transactionArray) : void 0;
+  return { ...signature, ...transaction };
+}
+function parseTransactionEIP4844(serializedTransaction) {
+  const transactionOrWrapperArray = toTransactionArray(serializedTransaction);
+  const hasNetworkWrapper = transactionOrWrapperArray.length === 4;
+  const transactionArray = hasNetworkWrapper ? transactionOrWrapperArray[0] : transactionOrWrapperArray;
+  const wrapperArray = hasNetworkWrapper ? transactionOrWrapperArray.slice(1) : [];
+  const [chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gas, to, value, data, accessList, maxFeePerBlobGas, blobVersionedHashes, v, r, s] = transactionArray;
+  const [blobs, commitments, proofs] = wrapperArray;
+  if (!(transactionArray.length === 11 || transactionArray.length === 14))
+    throw new InvalidSerializedTransactionError({
+      attributes: {
+        chainId,
+        nonce,
+        maxPriorityFeePerGas,
+        maxFeePerGas,
+        gas,
+        to,
+        value,
+        data,
+        accessList,
+        ...transactionArray.length > 9 ? {
+          v,
+          r,
+          s
+        } : {}
+      },
+      serializedTransaction,
+      type: "eip4844"
+    });
+  assertCanonicalIntegers([
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    value,
+    maxFeePerBlobGas,
+    v,
+    r,
+    s
+  ]);
+  assertByteStrings([to, data]);
+  const transaction = {
+    blobVersionedHashes,
+    chainId: hexToNumber(chainId),
+    to,
+    type: "eip4844"
+  };
+  if (isHex(gas) && gas !== "0x")
+    transaction.gas = hexToBigInt(gas);
+  if (isHex(data) && data !== "0x")
+    transaction.data = data;
+  if (isHex(nonce))
+    transaction.nonce = nonce === "0x" ? 0 : hexToNumber(nonce);
+  if (isHex(value) && value !== "0x")
+    transaction.value = hexToBigInt(value);
+  if (isHex(maxFeePerBlobGas) && maxFeePerBlobGas !== "0x")
+    transaction.maxFeePerBlobGas = hexToBigInt(maxFeePerBlobGas);
+  if (isHex(maxPriorityFeePerGas) && maxPriorityFeePerGas !== "0x")
+    transaction.maxPriorityFeePerGas = hexToBigInt(maxPriorityFeePerGas);
+  if (isHex(maxFeePerGas) && (maxFeePerGas !== "0x" || transaction.maxPriorityFeePerGas))
+    transaction.maxFeePerGas = maxFeePerGas === "0x" ? 0n : hexToBigInt(maxFeePerGas);
+  if (accessList.length !== 0 && accessList !== "0x")
+    transaction.accessList = parseAccessList(accessList);
+  if (blobs && commitments && proofs)
+    transaction.sidecars = toBlobSidecars({
+      blobs,
+      commitments,
+      proofs
+    });
+  assertTransactionEIP4844(transaction);
+  const signature = transactionArray.length === 14 ? parseEIP155Signature(transactionArray) : void 0;
+  return { ...signature, ...transaction };
+}
+function parseTransactionEIP1559(serializedTransaction) {
+  const transactionArray = toTransactionArray(serializedTransaction);
+  const [chainId, nonce, maxPriorityFeePerGas, maxFeePerGas, gas, to, value, data, accessList, v, r, s] = transactionArray;
+  if (!(transactionArray.length === 9 || transactionArray.length === 12))
+    throw new InvalidSerializedTransactionError({
+      attributes: {
+        chainId,
+        nonce,
+        maxPriorityFeePerGas,
+        maxFeePerGas,
+        gas,
+        to,
+        value,
+        data,
+        accessList,
+        ...transactionArray.length > 9 ? {
+          v,
+          r,
+          s
+        } : {}
+      },
+      serializedTransaction,
+      type: "eip1559"
+    });
+  assertCanonicalIntegers([
+    chainId,
+    nonce,
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gas,
+    value,
+    v,
+    r,
+    s
+  ]);
+  assertByteStrings([to, data]);
+  const transaction = {
+    chainId: hexToNumber(chainId),
+    type: "eip1559"
+  };
+  if (isHex(to) && to !== "0x")
+    transaction.to = to;
+  if (isHex(gas) && gas !== "0x")
+    transaction.gas = hexToBigInt(gas);
+  if (isHex(data) && data !== "0x")
+    transaction.data = data;
+  if (isHex(nonce))
+    transaction.nonce = nonce === "0x" ? 0 : hexToNumber(nonce);
+  if (isHex(value) && value !== "0x")
+    transaction.value = hexToBigInt(value);
+  if (isHex(maxPriorityFeePerGas) && maxPriorityFeePerGas !== "0x")
+    transaction.maxPriorityFeePerGas = hexToBigInt(maxPriorityFeePerGas);
+  if (isHex(maxFeePerGas) && (maxFeePerGas !== "0x" || transaction.maxPriorityFeePerGas))
+    transaction.maxFeePerGas = maxFeePerGas === "0x" ? 0n : hexToBigInt(maxFeePerGas);
+  if (accessList.length !== 0 && accessList !== "0x")
+    transaction.accessList = parseAccessList(accessList);
+  assertTransactionEIP1559(transaction);
+  const signature = transactionArray.length === 12 ? parseEIP155Signature(transactionArray) : void 0;
+  return { ...signature, ...transaction };
+}
+function parseTransactionEIP2930(serializedTransaction) {
+  const transactionArray = toTransactionArray(serializedTransaction);
+  const [chainId, nonce, gasPrice, gas, to, value, data, accessList, v, r, s] = transactionArray;
+  if (!(transactionArray.length === 8 || transactionArray.length === 11))
+    throw new InvalidSerializedTransactionError({
+      attributes: {
+        chainId,
+        nonce,
+        gasPrice,
+        gas,
+        to,
+        value,
+        data,
+        accessList,
+        ...transactionArray.length > 8 ? {
+          v,
+          r,
+          s
+        } : {}
+      },
+      serializedTransaction,
+      type: "eip2930"
+    });
+  assertCanonicalIntegers([chainId, nonce, gasPrice, gas, value, v, r, s]);
+  assertByteStrings([to, data]);
+  const transaction = {
+    chainId: hexToNumber(chainId),
+    type: "eip2930"
+  };
+  if (isHex(to) && to !== "0x")
+    transaction.to = to;
+  if (isHex(gas) && gas !== "0x")
+    transaction.gas = hexToBigInt(gas);
+  if (isHex(data) && data !== "0x")
+    transaction.data = data;
+  if (isHex(nonce))
+    transaction.nonce = nonce === "0x" ? 0 : hexToNumber(nonce);
+  if (isHex(value) && value !== "0x")
+    transaction.value = hexToBigInt(value);
+  if (isHex(gasPrice) && gasPrice !== "0x")
+    transaction.gasPrice = hexToBigInt(gasPrice);
+  if (accessList.length !== 0 && accessList !== "0x")
+    transaction.accessList = parseAccessList(accessList);
+  assertTransactionEIP2930(transaction);
+  const signature = transactionArray.length === 11 ? parseEIP155Signature(transactionArray) : void 0;
+  return { ...signature, ...transaction };
+}
+function parseTransactionLegacy(serializedTransaction) {
+  const transactionArray = fromRlp(serializedTransaction, "hex");
+  const [nonce, gasPrice, gas, to, value, data, chainIdOrV_, r, s] = transactionArray;
+  if (!(transactionArray.length === 6 || transactionArray.length === 9))
+    throw new InvalidSerializedTransactionError({
+      attributes: {
+        nonce,
+        gasPrice,
+        gas,
+        to,
+        value,
+        data,
+        ...transactionArray.length > 6 ? {
+          v: chainIdOrV_,
+          r,
+          s
+        } : {}
+      },
+      serializedTransaction,
+      type: "legacy"
+    });
+  assertCanonicalIntegers([nonce, gasPrice, gas, value, chainIdOrV_, r, s]);
+  assertByteStrings([to, data]);
+  const transaction = {
+    type: "legacy"
+  };
+  if (isHex(to) && to !== "0x")
+    transaction.to = to;
+  if (isHex(gas) && gas !== "0x")
+    transaction.gas = hexToBigInt(gas);
+  if (isHex(data) && data !== "0x")
+    transaction.data = data;
+  if (isHex(nonce))
+    transaction.nonce = nonce === "0x" ? 0 : hexToNumber(nonce);
+  if (isHex(value) && value !== "0x")
+    transaction.value = hexToBigInt(value);
+  if (isHex(gasPrice) && gasPrice !== "0x")
+    transaction.gasPrice = hexToBigInt(gasPrice);
+  assertTransactionLegacy(transaction);
+  if (transactionArray.length === 6)
+    return transaction;
+  const chainIdOrV = isHex(chainIdOrV_) && chainIdOrV_ !== "0x" ? hexToBigInt(chainIdOrV_) : 0n;
+  if (s === "0x" && r === "0x") {
+    if (chainIdOrV > 0)
+      transaction.chainId = hexToNumber(chainIdOrV_);
+    return transaction;
+  }
+  const v = chainIdOrV;
+  const chainId = (v - 35n) / 2n;
+  if (chainId > 0n)
+    transaction.chainId = hexToNumber(`0x${chainId.toString(16)}`);
+  else if (v !== 27n && v !== 28n)
+    throw new InvalidLegacyVError({ v });
+  transaction.v = v;
+  transaction.s = s;
+  transaction.r = r;
+  transaction.yParity = v % 2n === 0n ? 1 : 0;
+  return transaction;
+}
+function assertCanonicalIntegers(integers) {
+  assertByteStrings(integers);
+  for (const value of integers) {
+    if (typeof value !== "string")
+      continue;
+    if (value.startsWith("0x00"))
+      throw new RlpNonCanonicalError({
+        reason: `integer \`${value}\` has a leading zero byte`
+      });
+    if (value.length > 66)
+      throw new IntegerOutOfRangeError({
+        max: maxUint256.toString(),
+        min: "0",
+        size: 32,
+        value: hexToBigInt(value).toString()
+      });
+  }
+}
+function assertByteStrings(values) {
+  for (const value of values)
+    if (Array.isArray(value))
+      throw new RlpNonCanonicalError({
+        reason: "expected a byte string, found a list"
+      });
+}
+function toTransactionArray(serializedTransaction) {
+  return fromRlp(`0x${serializedTransaction.slice(4)}`, "hex");
+}
+function parseAccessList(accessList_) {
+  const accessList = [];
+  for (let i = 0; i < accessList_.length; i++) {
+    const entry = accessList_[i];
+    if (!Array.isArray(entry) || entry.length !== 2 || !Array.isArray(entry[1]))
+      throw new BaseError2(`Access list entry at index ${i} is invalid. Expected a list of an address and a list of storage keys.`);
+    const [address, storageKeys] = entry;
+    if (!isAddress(address, { strict: false }))
+      throw new InvalidAddressError({ address });
+    assertByteStrings(storageKeys);
+    accessList.push({
+      address,
+      // EIP-2930: each storage key is a 32-byte hash.
+      storageKeys: storageKeys.map((key) => {
+        if (!isHash(key))
+          throw new InvalidStorageKeySizeError({ storageKey: key });
+        return key;
+      })
+    });
+  }
+  return accessList;
+}
+function parseAuthorizationList(serializedAuthorizationList) {
+  const authorizationList = [];
+  for (let i = 0; i < serializedAuthorizationList.length; i++) {
+    const entry = serializedAuthorizationList[i];
+    if (!Array.isArray(entry) || entry.length !== 6 || entry.some((item) => typeof item !== "string"))
+      throw new BaseError2(`Authorization list entry at index ${i} is invalid. Expected a list of \`chainId\`, \`address\`, \`nonce\`, \`yParity\`, \`r\` and \`s\`.`);
+    const [chainId, address, nonce, yParity, r, s] = serializedAuthorizationList[i];
+    assertCanonicalIntegers([chainId, nonce, yParity, r, s]);
+    const yParity_ = yParity === "0x" ? 0n : hexToBigInt(yParity);
+    const signature = yParity_ > 1n && yParity_ < 256n ? {
+      r: padHex(r, { size: 32 }),
+      s: padHex(s, { size: 32 }),
+      yParity: Number(yParity_)
+    } : parseEIP155Signature([yParity, r, s]);
+    authorizationList.push({
+      address,
+      chainId: chainId === "0x" ? 0 : hexToNumber(chainId),
+      nonce: nonce === "0x" ? 0 : hexToNumber(nonce),
+      ...signature
+    });
+  }
+  return authorizationList;
+}
+function parseEIP155Signature(transactionArray) {
+  const signature = transactionArray.slice(-3);
+  const yParity = signature[0] === "0x" ? 0n : hexToBigInt(signature[0]);
+  if (yParity !== 0n && yParity !== 1n)
+    throw new InvalidYParityError({ yParity });
+  const v = yParity === 0n ? 27n : 28n;
+  return {
+    r: padHex(signature[1], { size: 32 }),
+    s: padHex(signature[2], { size: 32 }),
+    v,
+    yParity: v === 27n ? 0 : 1
+  };
+}
+
 // node_modules/viem/_esm/utils/unit/formatUnits.js
 init_Value();
 function formatUnits(value, decimals) {
@@ -3274,6 +4345,7 @@ function formatUnits(value, decimals) {
 init_decodeFunctionResult();
 init_encodeFunctionData();
 init_getAddress();
+init_keccak256();
 
 // node_modules/@nymproject/mix-tunnel/dist/esm/index.js
 function decodeBase64(base64, enableUnicode) {
@@ -3897,6 +4969,52 @@ async function walletStatus(rpc, chainName, address) {
     tokens: Object.fromEntries(chain.tokens.map(([sym, , dec], i) => [sym, formatUnits(num(3 + i, "balanceOf"), dec)]))
   };
 }
+async function broadcast(rpc, rawTx) {
+  if (!/^0x([0-9a-fA-F]{2}){60,}$/.test(rawTx)) throw new Error("not a signed raw transaction");
+  const expected = keccak256(rawTx);
+  let hash2;
+  try {
+    hash2 = await rpc.request({ method: "eth_sendRawTransaction", params: [rawTx] });
+  } catch (e) {
+    if (/already known|already imported/i.test(e.message)) return expected;
+    if (/nonce too low/i.test(e.message) && await rpc.request({ method: "eth_getTransactionReceipt", params: [expected] })) return expected;
+    throw e;
+  }
+  if (hash2.toLowerCase() !== expected) throw new Error(`node returned ${hash2}, expected ${expected}`);
+  return hash2;
+}
+function checkTestnetTx(input) {
+  const raw = String(input).trim();
+  const refuse = (why) => {
+    throw new Error(`${why}; nothing was sent`);
+  };
+  if (/^(0x)?[0-9a-fA-F]{64}$/.test(raw)) refuse("that is 32 bytes, the size of a private key or a hash: never paste a key, sign in your wallet");
+  let tx;
+  if (/^0x([0-9a-fA-F]{2}){60,}$/.test(raw)) {
+    try {
+      tx = parseTransaction(raw);
+    } catch {
+    }
+  }
+  if (!tx) refuse("not a signed raw transaction");
+  if (!tx.r || !tx.s) refuse("the transaction is not signed");
+  if (tx.chainId === void 0) refuse("a legacy transaction without a chain id can be replayed on any chain");
+  if (tx.chainId !== CHAINS["bsc-testnet"].id) refuse(`signed for chain ${tx.chainId}, only BSC testnet (97) is relayed here`);
+  return { raw, hash: keccak256(raw), chainId: tx.chainId };
+}
+async function waitForReceipt(rpc, hash2, { timeoutMs = 18e4, pollMs = 3e3 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const r = await rpc.request({ method: "eth_getTransactionReceipt", params: [hash2] });
+      if (r) return { hash: hash2, block: Number(r.blockNumber), success: r.status === "0x1", gasUsed: Number(r.gasUsed) };
+    } catch (e) {
+      if (e.name !== "MixRouteError") throw e;
+    }
+    await new Promise((res) => setTimeout(res, pollMs));
+  }
+  throw new Error(`no receipt for ${hash2} after ${Math.round(timeoutMs / 1e3)} s; it may still be mined`);
+}
 
 // web/app.mjs
 var $ = (id) => document.getElementById(id);
@@ -3928,6 +5046,7 @@ var openTunnel = () => {
 var busy = (on) => {
   $("go").disabled = on;
   $("ip").disabled = on;
+  $("send").disabled = on;
 };
 $("go").onclick = async () => {
   const chain = $("chain").value;
@@ -3951,11 +5070,7 @@ $("go").onclick = async () => {
     connected = true;
     step = "Tunnel ready, asking the RPC node through it";
     tick();
-    const rpc = createMixRpc({
-      endpoints: CHAINS[chain].endpoints,
-      fetch: net.fetch,
-      onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? "ok" : a.error} (${a.ms} ms)`)
-    });
+    const rpc = rpcFor(chain, net);
     const s = await walletStatus(rpc, chain, who);
     log(JSON.stringify(s, null, 2));
     const rows = [["Network", `${chain} (chain id ${s.chainId})`], ["Block", s.block], [chain === "bsc-testnet" ? "tBNB" : "BNB", s.native], ...Object.entries(s.tokens), ["Address", s.address]];
@@ -3965,6 +5080,47 @@ $("go").onclick = async () => {
   } catch (e) {
     log(`failed: ${e.message}`);
     show("status", "fail", `Failed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, "")}. Nothing was sent in clear. ${connected ? "Try again, or reload the page for a new tunnel." : "Reload the page to try a new tunnel."}`);
+  } finally {
+    clearInterval(timer);
+    busy(false);
+  }
+};
+var rpcFor = (chain, net) => createMixRpc({
+  endpoints: CHAINS[chain].endpoints,
+  fetch: net.fetch,
+  onAttempt: (a) => log(`${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? "ok" : a.error} (${a.ms} ms)`)
+});
+$("send").onclick = async () => {
+  let tx;
+  try {
+    tx = checkTestnetTx($("raw").value);
+  } catch (e) {
+    if (/private key/.test(e.message)) $("raw").value = "";
+    return show("relay", "fail", `Refused: ${e.message}.`);
+  }
+  busy(true);
+  const started = Date.now();
+  const elapsed = () => `${Math.round((Date.now() - started) / 1e3)} s`;
+  let step = "Connecting to the mixnet";
+  const tick = () => show("relay", "busy", `${step}\u2026 ${elapsed()} elapsed`);
+  tick();
+  const timer = setInterval(tick, 500);
+  let sending = false;
+  const link = () => Object.assign(document.createElement("a"), { href: `https://testnet.bscscan.com/tx/${tx.hash}`, textContent: tx.hash, rel: "noreferrer", target: "_blank" });
+  try {
+    const rpc = rpcFor("bsc-testnet", await openTunnel());
+    step = "Tunnel ready, relaying";
+    sending = true;
+    await broadcast(rpc, tx.raw);
+    step = "Accepted by the node, waiting for a block";
+    const r = await waitForReceipt(rpc, tx.hash);
+    log(JSON.stringify(r, null, 2));
+    show("relay", r.success ? "ok" : "fail", `${r.success ? "Mined" : "Mined but reverted"} in block ${r.block}, relayed through the mixnet in ${elapsed()}. `);
+    $("relay").append(link());
+  } catch (e) {
+    log(`relay failed: ${e.message}`);
+    show("relay", "fail", `Not confirmed after ${elapsed()}: ${String(e.message).replace(/[\s.;]+$/, "")}. ${sending ? "It may still have been sent; relaying the same bytes again cannot pay twice. " : "Nothing was sent. Reload the page to try a new tunnel. "}`);
+    if (sending) $("relay").append(link());
   } finally {
     clearInterval(timer);
     busy(false);

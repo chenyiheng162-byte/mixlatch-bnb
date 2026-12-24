@@ -1,6 +1,6 @@
 // Read-only BNB Chain calls, batched through Multicall3 so that one mixnet
 // round trip answers "what does this wallet hold".
-import { decodeFunctionResult, encodeFunctionData, formatUnits, getAddress, parseAbi, keccak256 } from 'viem';
+import { decodeFunctionResult, encodeFunctionData, formatUnits, getAddress, parseAbi, parseTransaction, keccak256 } from 'viem';
 
 export const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
 
@@ -54,6 +54,22 @@ export async function broadcast(rpc, rawTx) {
   }
   if (hash.toLowerCase() !== expected) throw new Error(`node returned ${hash}, expected ${expected}`);
   return hash;
+}
+
+// The gate for transactions pasted into a web page: only one that is signed for BSC testnet
+// gets through. The chain id is part of what was signed, so a node of another chain refuses it
+// too; a legacy transaction without one could be replayed on any chain, so it is refused here.
+export function checkTestnetTx(input) {
+  const raw = String(input).trim();
+  const refuse = (why) => { throw new Error(`${why}; nothing was sent`); };
+  if (/^(0x)?[0-9a-fA-F]{64}$/.test(raw)) refuse('that is 32 bytes, the size of a private key or a hash: never paste a key, sign in your wallet');
+  let tx;
+  if (/^0x([0-9a-fA-F]{2}){60,}$/.test(raw)) { try { tx = parseTransaction(raw); } catch { /* refused below */ } }
+  if (!tx) refuse('not a signed raw transaction');
+  if (!tx.r || !tx.s) refuse('the transaction is not signed');
+  if (tx.chainId === undefined) refuse('a legacy transaction without a chain id can be replayed on any chain');
+  if (tx.chainId !== CHAINS['bsc-testnet'].id) refuse(`signed for chain ${tx.chainId}, only BSC testnet (97) is relayed here`);
+  return { raw, hash: keccak256(raw), chainId: tx.chainId };
 }
 
 // Polls until the transaction is in a block. A failed round trip is not an answer, so keep asking.
