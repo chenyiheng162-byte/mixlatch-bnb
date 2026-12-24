@@ -240,3 +240,14 @@ To repeat it: fork the repository, enable Actions and start the `web-check` work
 ## BEP-20 read through Multicall3
 
 `node bin/mixlatch.mjs status bsc 0x000000000000000000000000000000000000dEaD` on 2026-12-24 (BSC mainnet, read only, TCP connections not recorded): one `eth_call` to Multicall3 through the mixnet returned chain id 56, block 141200324 and the BNB, USDT and USDC balances in 26636 ms, the first request of its tunnel; the guard refused no connection ([bep20-read-run.txt](bep20-read-run.txt)).
+
+## Web page: one tunnel after another, or a second one beside a slow one
+
+Both versions of the page, served locally on GitHub-hosted runners, taking turns, one press of "Check through mixnet" per visit, 2026-12-24. "old" tries one tunnel after another; "new" is the page now published. Raw results: [web-race/](web-race/), [run](https://github.com/chenyiheng162-byte/mixlatch-bnb/actions/runs/51646348890). Repeat the table with `node scripts/web-race.mjs summary docs/web-race/*.json`.
+
+| Page | Visits counted | Got an answer | Median wait, a failed visit counting as endless | Over 60 s or no answer | Slowest | Answered by a later tunnel | Failed visits gave up after | Direct request not refused | Check broke |
+|---|---|---|---|---|---|---|---|---|---|
+| old | 20 | 20 (100%) | 18.5 s | 5 | 145 s | not comparable | - | 0 | 0 |
+| new | 20 | 20 (100%) | 19.5 s | 0 | 38 s | 6 | - | 0 | 0 |
+
+Rule set before the run: met. With about 20 visits a side, a small difference can be chance.

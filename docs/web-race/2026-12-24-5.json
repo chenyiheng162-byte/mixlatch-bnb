@@ -1,0 +1,218 @@
+{
+  "results": [
+    {
+      "page": "old",
+      "at": "2026-12-24T18:52:32.016Z",
+      "outcome": "ok",
+      "seconds": 138,
+      "direct": [
+        "refused"
+      ],
+      "load": 0.5,
+      "text": "Success in 137 s, through the mixnet.",
+      "log": [
+        "opening mixnet tunnel…",
+        "tunnel ready",
+        "eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: timeout (60002 ms)",
+        "eth_call -> bsc-testnet-rpc.publicnode.com via mixnet: timeout (60000 ms)",
+        "failed: eth_call: 2 mixnet attempts failed; nothing was sent in clear",
+        "reloading the page for tunnel 2 of 3; nothing was sent in clear",
+        "opening mixnet tunnel…",
+        "tunnel ready",
+        "eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (8768 ms)",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150394918,",
+        "  \"native\": \"56885.999102308053898066\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    },
+    {
+      "page": "new",
+      "at": "2026-12-24T18:54:51.860Z",
+      "outcome": "ok",
+      "seconds": 20,
+      "direct": [
+        "refused",
+        "refused"
+      ],
+      "load": 0.9,
+      "text": "Success in 20 s, through the mixnet.",
+      "log": [
+        "tunnel 1: opening",
+        "tunnel 1: open",
+        "tunnel 1: eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (13216 ms)",
+        "tunnel 1: answered first",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150394963,",
+        "  \"native\": \"56885.999164234669911173\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    },
+    {
+      "page": "new",
+      "at": "2026-12-24T18:55:12.587Z",
+      "outcome": "ok",
+      "seconds": 34,
+      "direct": [
+        "refused",
+        "refused"
+      ],
+      "load": 1,
+      "text": "Success in 33 s, through the mixnet.",
+      "log": [
+        "tunnel 1: opening",
+        "tunnel 2: opening",
+        "tunnel 2: open",
+        "tunnel 2: eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (8006 ms)",
+        "tunnel 2: answered first, closing 1 other",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150395037,",
+        "  \"native\": \"56885.99929210839362428\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    },
+    {
+      "page": "old",
+      "at": "2026-12-24T18:55:46.836Z",
+      "outcome": "ok",
+      "seconds": 138,
+      "direct": [
+        "refused"
+      ],
+      "load": 0.6,
+      "text": "Success in 138 s, through the mixnet.",
+      "log": [
+        "opening mixnet tunnel…",
+        "tunnel ready",
+        "eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: timeout (60002 ms)",
+        "eth_call -> bsc-testnet-rpc.publicnode.com via mixnet: timeout (60000 ms)",
+        "failed: eth_call: 2 mixnet attempts failed; nothing was sent in clear",
+        "reloading the page for tunnel 2 of 3; nothing was sent in clear",
+        "opening mixnet tunnel…",
+        "tunnel ready",
+        "eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (8386 ms)",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150395348,",
+        "  \"native\": \"56885.99991955232271152\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    },
+    {
+      "page": "old",
+      "at": "2026-12-24T18:58:05.861Z",
+      "outcome": "ok",
+      "seconds": 14,
+      "direct": [
+        "refused"
+      ],
+      "load": 0.5,
+      "text": "Success in 14 s, through the mixnet.",
+      "log": [
+        "opening mixnet tunnel…",
+        "tunnel ready",
+        "eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (8032 ms)",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150395381,",
+        "  \"native\": \"56885.999970436053724627\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    },
+    {
+      "page": "new",
+      "at": "2026-12-24T18:58:20.435Z",
+      "outcome": "ok",
+      "seconds": 35,
+      "direct": [
+        "refused",
+        "refused"
+      ],
+      "load": 0.7,
+      "text": "Success in 35 s, through the mixnet.",
+      "log": [
+        "tunnel 1: opening",
+        "tunnel 2: opening",
+        "tunnel 2: open",
+        "tunnel 2: eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (7768 ms)",
+        "tunnel 2: answered first, closing 1 other",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150395459,",
+        "  \"native\": \"56886.000098129601924627\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    },
+    {
+      "page": "new",
+      "at": "2026-12-24T18:58:56.197Z",
+      "outcome": "ok",
+      "seconds": 13,
+      "direct": [
+        "refused",
+        "refused"
+      ],
+      "load": 0.7,
+      "text": "Success in 13 s, through the mixnet.",
+      "log": [
+        "tunnel 1: opening",
+        "tunnel 1: open",
+        "tunnel 1: eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (5530 ms)",
+        "tunnel 1: answered first",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150395490,",
+        "  \"native\": \"56886.000148899343937734\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    },
+    {
+      "page": "old",
+      "at": "2026-12-24T18:59:09.898Z",
+      "outcome": "ok",
+      "seconds": 18,
+      "direct": [
+        "refused"
+      ],
+      "load": 0.6,
+      "text": "Success in 18 s, through the mixnet.",
+      "log": [
+        "opening mixnet tunnel…",
+        "tunnel ready",
+        "eth_call -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (11192 ms)",
+        "{",
+        "  \"chain\": \"bsc-testnet\",",
+        "  \"chainId\": 97,",
+        "  \"address\": \"0x000000000000000000000000000000000000dEaD\",",
+        "  \"block\": 150395532,",
+        "  \"native\": \"56886.000275323836937734\",",
+        "  \"tokens\": {}",
+        "}"
+      ]
+    }
+  ]
+}
