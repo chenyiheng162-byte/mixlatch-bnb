@@ -78,19 +78,19 @@ Tunnel setup: 10476 ms. These are the requests the product makes: the Multicall3
 |---|---|---|---|---|---|---|
 | eth_call, BSC testnet | bsc-testnet-dataseed.bnbchain.org | 186 | 7490 | 1892 | 2288 | 10/10 |
 | eth_call, BSC mainnet | bsc-dataseed.bnbchain.org | 179 | 9556 | 1903 | 3791 | 10/10 |
-| eth_call, opBNB | opbnb-mainnet-rpc.bnbchain.org | 188 | 14526 | 1862 | 3682 | 10/10 |
-| eth_getTransactionReceipt, BSC testnet | bsc-testnet-dataseed.bnbchain.org | 184 | (host already contacted) | 1044 | 2903 | 10/10 |
+| eth_call, opBNB | opbnb-mainnet-rpc.bnbchain.org | 189 | 14526 | 1862 | 3682 | 10/10 |
+| eth_getTransactionReceipt, BSC testnet | bsc-testnet-dataseed.bnbchain.org | 185 | (host already contacted) | 1044 | 2903 | 10/10 |
 
 Repeats are requests 2 to 10, and all 10 for the receipt flow. First contact is slow because DNS, TCP and TLS all cross the mixnet. `eth_sendRawTransaction` is not in the table: repeating it needs newly signed transactions, so it has the single run below.
 
-This is one tunnel with one exit, and exits vary a lot. A run of the same script a few minutes earlier, on a heavily loaded machine, got 3 of 12 requests through before it was cut off, the rest timing out or failing; the guard had refused nothing but the deliberate attempts. That is what the timeouts, endpoint failover and tunnel rebuild are for.
+This is one tunnel with one exit, and exits vary a lot. A run of the same script a few minutes earlier, on a heavily loaded machine, got 2 of 12 requests through before it was cut off, the rest timing out or failing; the guard had refused nothing but the deliberate attempts. That is what the timeouts, endpoint failover and tunnel rebuild are for.
 
 ## End to end on BNB Chain
 
 - Node: `walletStatus` on BSC testnet through the mixnet returned chain id 97, block 150216994 in 1812 ms.
 - Local RPC: an ordinary viem client made 11 kinds of read through `mixlatch serve`, all answered, no clearnet attempt ([serve-run.txt](serve-run.txt)). The first took 6255 ms. `eth_getLogs` took 11756 ms: the official node answered "limit exceeded" and the next endpoint served it.
 - Command line: see [cli-run.txt](cli-run.txt).
-- Browser: the same check in the web demo returned chain id 97, block 150198505; the RPC call took 11394 ms after tunnel setup, and the page reported success 45 s after the click (the run recorded in the pitch video). Another headless run at phone width the same day took 55 s in all (RPC call 23729 ms, block 150198048). One earlier attempt that day failed while opening the tunnel (`operation timed out`); nothing was sent in clear.
+- Browser: the same check in the web demo returned chain id 97, block 150240520; the RPC call took 15907 ms after tunnel setup, and the page reported success 35 s after the click (the run recorded in the pitch video). Several earlier attempts that afternoon failed, either opening the tunnel or on the first request (`operation timed out`), on a machine with a load average above 50 and at times above 150; load and exit quality were not separated. Nothing was sent in clear.
 
 ## Watch run and a cut gateway
 

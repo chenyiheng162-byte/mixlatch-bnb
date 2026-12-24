@@ -27,12 +27,13 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   '--mute-audio', '--disable-gpu', '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 try {
   let target;
-  for (let i = 0; i < 80 && !target; i++) {
+  for (let i = 0; i < 480 && !target; i++) {
     await sleep(250);
     let port;
     try { port = readFileSync(`${tmp}/profile/DevToolsActivePort`, 'utf8').split('\n')[0]; } catch { continue; }
     target = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((t) => t.type === 'page')).catch(() => null);
   }
+  if (!target) throw new Error('headless Chrome did not start');
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
   let id = 0; const wait = new Map();
@@ -55,23 +56,26 @@ try {
 
   await show(slide('Mixlatch', '<p>Fail-closed RPC privacy for BNB Chain agents and dApps over the Nym mixnet.</p><p>BSC &middot; BSC testnet &middot; opBNB</p><p>BNB Privacy Hackathon, Nym track</p>'));
   await shot('Your RPC provider sees your I P address next to every wallet you look up. Mixlatch sends those requests through the Nym mixnet instead, and fails closed.');
-  await send('Page.navigate', { url: DEMO }); await sleep(2500);
+  // the bundle is large: wait until it has run before touching the buttons
+  const until = async (expression) => { for (let i = 0; i < 240; i++) { if (await js(expression)) return true; await sleep(250); } return false; };
+  const openDemo = async () => { await send('Page.navigate', { url: DEMO }); await sleep(500); if (!(await until("!!document.getElementById('go')?.onclick"))) throw new Error('demo script did not load'); };
+  await openDemo();
   await shot('This is the browser demo. It reads a BNB Chain wallet. The page policy leaves the RPC hosts out, so the browser itself cannot call them directly.');
-  await js("document.getElementById('leak').click()"); await sleep(1500);
-  if (!(await js("document.getElementById('bypass').textContent")).includes('Blocked:')) throw new Error('bypass was not blocked');
+  await js("document.getElementById('leak').click()");
+  if (!(await until("document.getElementById('bypass').textContent.includes('Blocked:')"))) throw new Error('bypass was not blocked');
   await js("document.getElementById('bypass').scrollIntoView({block:'center'})");
   await shot('Trying a direct request on purpose. The browser refuses it.');
   // Exit quality varies; a failed attempt reloads the page for a fresh tunnel (at most 3 tries).
   const toStatus = () => js("window.scrollTo(0, document.getElementById('status').offsetTop - 90)");
   let state, t0;
   for (let attempt = 1; attempt <= 3 && state !== 'ok'; attempt++) {
-    if (attempt > 1) { await send('Page.navigate', { url: DEMO }); await sleep(2500); }
+    if (attempt > 1) await openDemo();
     await js("document.getElementById('go').click()");
     t0 = Date.now();
     await sleep(4000);
     await toStatus();
     if (attempt === 1) await shot('Now the same check through the mixnet. The page shows what it is doing and how long it has waited.');
-    do { await sleep(2000); state = await js("document.getElementById('status').dataset.state"); } while (state === 'busy' && Date.now() - t0 < 100_000);
+    do { await sleep(2000); state = await js("document.getElementById('status').dataset.state"); } while (state === 'busy' && Date.now() - t0 < 240_000);
     console.log('attempt', attempt, state, await js("document.getElementById('log').textContent"));
   }
   if (state !== 'ok') throw new Error('mixnet check did not finish');
@@ -102,5 +106,5 @@ try {
 } finally {
   chrome.kill();
   await sleep(500);
-  rmSync(tmp, { recursive: true, force: true });
+  rmSync(tmp, { recursive: true, force: true, maxRetries: 10 });
 }
