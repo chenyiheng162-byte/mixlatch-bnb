@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- The browser itself refuses any https request except to the page and the Nym API.
+<!-- The browser itself refuses any https request except to the page, the Nym API and the
+     IP echo service behind the "Compare source IP" button.
      RPC hosts are absent on purpose: only the mixnet tunnel can reach them. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://validator.nymtech.net wss:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://validator.nymtech.net https://api.ipify.org wss:">
 <title>Mixlatch: BNB Chain wallet checks over the Nym mixnet</title>
 <style>
 body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:1.25rem 1rem 3rem;color:#16181d;background:#fff}
@@ -39,15 +40,17 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <li>Pick a network and an address, then press Check.</li>
 <li>The first check opens a mixnet tunnel. It often takes half a minute or more, and some exits fail.</li>
 <li>Press the second button to see the browser refuse a direct request.</li>
+<li>Press the third to compare the IP address a server sees with and without the mixnet. This sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
 </ol>
 
 <label>Network <select id="chain"><option value="bsc-testnet">BSC testnet</option><option value="bsc">BSC mainnet (read only)</option><option value="opbnb">opBNB (read only)</option></select></label>
 <label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
-<div class="buttons"><button id="go" type="button">Check through mixnet</button><button id="leak" type="button">Try a clearnet bypass</button></div>
+<div class="buttons"><button id="go" type="button">Check through mixnet</button><button id="leak" type="button">Try a clearnet bypass</button><button id="ip" type="button">Compare source IP</button></div>
 
 <div id="status" class="box" role="status" data-state="idle">Ready. No tunnel yet.</div>
 <dl id="result" hidden></dl>
 <div id="bypass" class="box" role="status" hidden></div>
+<div id="source" class="box" role="status" hidden></div>
 
 <details open>
 <summary>Request log</summary>

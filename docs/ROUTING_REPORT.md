@@ -15,6 +15,7 @@ Run at 2026-12-23T20:36:07.727Z, Node v26.15.1, one machine, one tunnel, no HTTP
 | Nym topology refresh (`validator.nymtech.net:443`) while the tunnel is up | clearnet | The guard lets `*.nymtech.net` through. Not seen in this run's socket table; the watch run below made it about every five minutes. |
 | Programs talking to `mixlatch serve` | loopback | Does not leave the machine; what is forwarded goes through the mixnet. |
 | Loading the web demo (static files) | clearnet | The web host sees your IP. |
+| Web demo, "Compare source IP" button: one request to `api.ipify.org` | clearnet, only when pressed | It is the direct half of the comparison. `api.ipify.org` sees your IP. |
 
 ### TCP connections actually opened
 
@@ -35,10 +36,12 @@ No connection was opened in the `app` phase (after the tunnel came up and the gu
 
 | Path | Seen by api.ipify.org |
 |---|---|
-| Direct | 203.0.113.7 (documentation address; real value withheld) |
+| Direct | withheld (a home connection) |
 | Through the mixnet | 213.109.x.x |
 
 Result: the two addresses differ.
+
+To see both addresses unmasked: the web demo's "Compare source IP" button shows yours, and the [routing-check workflow](../.github/workflows/routing-check.yml) prints those of a GitHub-hosted runner in its run summary.
 
 ## Accidental bypass
 
