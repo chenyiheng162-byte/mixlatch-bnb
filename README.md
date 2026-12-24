@@ -6,6 +6,25 @@ A fail-closed way for BNB Chain agents and dApps to talk to RPC nodes over the [
 
 An RPC provider normally sees your IP address next to the wallets you ask about. Mixlatch sends JSON-RPC through the mixnet (`@nymproject/mix-fetch`), and makes an accidental clearnet request fail loudly instead of succeeding quietly.
 
+## The Nym track checklist
+
+| The track asks for | Where to check it |
+|---|---|
+| Every outbound flow listed as mixnet or clearnet, with each exception explained | [Outbound flows](docs/ROUTING_REPORT.md#outbound-flows) |
+| Source IP with and without the mixnet | Web demo, "Compare source IP" button; [report](docs/ROUTING_REPORT.md#source-ip); [routing-check workflow](.github/workflows/routing-check.yml) |
+| Detection or prevention of an accidental bypass | `npm run bypass` (offline); [bypass table](docs/ROUTING_REPORT.md#accidental-bypass); web demo, "Try a clearnet bypass" |
+| Latency of at least three flows with and without the mixnet | [Latency](docs/ROUTING_REPORT.md#latency-milliseconds); `npm run report` |
+| Working end to end on BNB Chain | Web demo; [`status`, `serve` and relay logs](docs/ROUTING_REPORT.md#end-to-end-on-bnb-chain) |
+
+## BNB stack used
+
+- BSC (chain 56), BSC testnet (97) and opBNB (204), with the chain id checked on every wallet read.
+- The official BNB Chain dataseed RPC nodes first, other public nodes as failover.
+- Multicall3 to read block, BNB and BEP-20 balances (USDT and USDC on BSC) in one mixnet round trip.
+- Signed-transaction relay and receipt polling, run once on BSC testnet.
+
+Mixlatch deploys no contract of its own: it protects the network path, not on-chain data.
+
 ## What is in the box
 
 | Part | File | What it does |
@@ -13,7 +32,7 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 | Transport | `src/transport.mjs` | HTTPS-only JSON-RPC with endpoint failover and timeouts. It has no default `fetch`, so it cannot fall back to clearnet. |
 | Node guard | `src/guard.mjs` | After the tunnel is up, refuses and records new TCP connections, DNS queries and UDP sends, except to `*.nymtech.net`, and refuses to start child processes, worker threads or native addons. |
 | Local RPC | `src/serve.mjs` | JSON-RPC on `127.0.0.1` for tools that take an RPC URL. Read methods and signed-transaction relay only; refuses signing methods, browser requests and foreign `Host` headers. |
-| Browser guard | `web/index.html` | A Content-Security-Policy that leaves the RPC hosts out of `connect-src`. |
+| Browser demo | `web/index.html` | A wallet check through the mixnet under a Content-Security-Policy that leaves the RPC hosts out of `connect-src`, and a source IP comparison. |
 | BNB calls | `src/bnb.mjs` | Block, BNB balance and token balances in one Multicall3 call; relay of an already signed transaction and waiting for its receipt. |
 | Signing example | `examples/sign-and-relay.mjs` | Reads nonce, gas price and balance through the mixnet, signs a BSC testnet transfer on your machine, relays it and waits for the block. |
 | Agent | `bin/mixlatch.mjs` | `status`, `watch`, `broadcast` and `serve` on BSC, BSC testnet and opBNB. `watch` retries, and opens a new tunnel in a new process when the old one stops working. |
@@ -23,6 +42,7 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 Node 22 or later.
 
 ```sh
+git clone https://github.com/chenyiheng162-byte/mixlatch-bnb.git && cd mixlatch-bnb
 npm install
 npm test                 # offline, no network
 node bin/mixlatch.mjs status bsc-testnet 0x000000000000000000000000000000000000dEaD
@@ -39,6 +59,8 @@ npm run report           # re-measures and writes docs/measurements.json
 ```
 
 In our runs the tunnel opened in about 10 seconds, a first request to a host took from 6 to over 40 seconds, repeats usually 1 to 4 seconds, and with some exit nodes requests timed out. This suits wallet monitoring and broadcasting, not trading.
+
+When a tunnel dies, `status`, `broadcast` and the signing example start again in a new process with a new tunnel (up to 3, or `MIXLATCH_TUNNELS`), and `watch` keeps doing so. A silent exit can take a few minutes to be given up on. `serve` and the web demo need a restart or reload.
 
 ## Use it from your own code
 
