@@ -75,7 +75,7 @@ See [docs/ROUTING_REPORT.md](docs/ROUTING_REPORT.md): every outbound flow, the I
 - Hides the network address only. Wallet addresses, calldata and transactions are still visible to the RPC node and on chain.
 - Repeated queries for the same address can be linked to each other regardless of IP.
 - Unix domain socket and named pipe connections are not blocked by the Node guard.
-- The Node guard is a set of patches inside one process, not an operating-system firewall. A connection opened before it was armed stays usable, a `spawnSync` reference saved before arming still works, and code that reaches into Node internals can get around it. `npm run bypass` shows the first two, and Unix sockets, getting through ([routing report](docs/ROUTING_REPORT.md#accidental-bypass)).
+- The Node guard is a set of patches inside one process, not an operating-system firewall. A connection opened before it was armed stays usable, a function or class copied out before arming (`spawnSync`, or `Worker` or `dns.resolve4` taken with `require` destructuring) still works, and code that reaches into Node internals can get around it. `npm run bypass` shows the first two, and Unix sockets, getting through ([routing report](docs/ROUTING_REPORT.md#accidental-bypass)).
 - Anyone on the same machine can use the `serve` port while it runs. It holds no key.
 - The guard is armed after tunnel setup, so bootstrap traffic (Nym API, gateway connection) is not restricted by it. If the gateway connection drops, reconnecting is refused and the process must be restarted; `watch` does that by itself, `serve` does not.
 - The browser policy allows any `wss:` host because the gateway is chosen at run time, so it blocks direct HTTPS RPC but not a deliberately written direct WebSocket.

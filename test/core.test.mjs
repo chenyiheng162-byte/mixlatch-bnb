@@ -73,7 +73,7 @@ test('guard covers named imports, child processes, workers and addons, then rest
     await new Promise((res) => lookup('example.com', (e) => { assert.equal(e.code, 'EMIXLATCH'); res(); }));
     await new Promise((res) => resolve4('example.com', (e) => { assert.equal(e.code, 'EMIXLATCH'); res(); }));
     await assert.rejects(dns.promises.resolveTxt('example.com'), { code: 'EMIXLATCH' });
-    for (const start of [() => spawn('true'), () => execSync('true'), () => new Worker('', { eval: true }), () => process.dlopen({ exports: {} }, 'x.node')]) {
+    for (const start of [() => spawn('true'), () => execSync('true'), () => new Worker('', { eval: true }), () => process.dlopen({ exports: {} }, 'x.node'), ...(process.execve ? [() => process.execve('/usr/bin/true')] : [])]) {
       assert.throws(start, { code: 'EMIXLATCH' });
     }
     assert.deepEqual([...new Set(g.blocked.map((b) => b.kind))], ['dns', 'child process', 'worker thread', 'native addon']);

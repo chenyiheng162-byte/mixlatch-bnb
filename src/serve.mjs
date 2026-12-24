@@ -24,10 +24,12 @@ export function createRpcServer(rpc) {
     if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host) || req.headers.origin !== undefined) return send(403, { error: 'local, non-browser clients only' });
     if (req.method !== 'POST' || !/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return send(415, { error: 'POST application/json' });
     let body = '';
-    for await (const chunk of req) {
-      body += chunk;
-      if (body.length > MAX_BODY) return send(413, { error: 'request too large' });
-    }
+    try {
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > MAX_BODY) return send(413, { error: 'request too large' });
+      }
+    } catch { return; } // the client went away mid-request; unhandled, this would stop the server
     let call;
     try { call = JSON.parse(body); }
     catch { return send(200, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }); }

@@ -52,6 +52,8 @@ export function armGuard({ allowSuffixes = ['.nymtech.net'] } = {}) {
   patch(childProcess.ChildProcess.prototype, 'spawn', refuse('child process', (o) => String(o?.file)));
   for (const key of ['spawnSync', 'execSync', 'execFileSync']) patch(childProcess, key, refuse('child process', (file) => String(file)));
   patch(workerThreads, 'Worker', class { constructor(file) { throw record('worker thread', String(file).slice(0, 80)); } });
+  // replaces this process, patches and all, with another program (newer Node only)
+  if (process.execve) patch(process, 'execve', refuse('child process', (file) => String(file)));
   patch(process, 'dlopen', refuse('native addon', (_, file) => String(file)));
 
   net.Socket.prototype.connect = function (...args) {

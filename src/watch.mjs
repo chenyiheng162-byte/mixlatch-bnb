@@ -13,8 +13,8 @@ export async function watchLoop({ poll, pollMs = 30_000, maxFailures = 2, rounds
       await poll();
       failures = 0;
     } catch (e) {
-      // only a failed route is worth retrying; a wrong chain or a bug is not
-      if (e.name !== 'MixRouteError') throw e;
+      // a failed route or an error reply from a node is worth retrying; a wrong chain or a bug is not
+      if (e.name !== 'MixRouteError' && !Number.isInteger(e.code)) throw e;
       failures++;
       onError?.(e, failures);
       if (failures >= maxFailures) return EXIT_REBUILD;

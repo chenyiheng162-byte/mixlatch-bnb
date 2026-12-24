@@ -71,6 +71,19 @@ test('local server refuses signing methods, browsers and foreign Host headers', 
   } finally { server.close(); }
 });
 
+test('local server survives a client that disconnects mid-request', async () => {
+  const { server, port } = await listen(mix());
+  try {
+    const half = http.request({ host: '127.0.0.1', port, method: 'POST', headers: { 'content-type': 'application/json', 'content-length': 100 } });
+    half.on('error', () => {});
+    half.write('{');
+    await once(server, 'request');
+    half.destroy();
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal((await post(port, call('eth_blockNumber'))).body.result, '0x10');
+  } finally { server.close(); }
+});
+
 test('watch survives a failed poll and asks for a new tunnel after repeated ones', async () => {
   const sleep = async () => {};
   const script = (...steps) => async () => { if (!steps.shift()) throw new MixRouteError('down', []); };
@@ -78,6 +91,8 @@ test('watch survives a failed poll and asks for a new tunnel after repeated ones
   assert.equal(await watchLoop({ poll: script(true, false, true, false, true), rounds: 5, onError: () => errors++, sleep }), 0);
   assert.equal(errors, 2);
   assert.equal(await watchLoop({ poll: script(true, false, false, true), rounds: 4, sleep }), EXIT_REBUILD);
+  const nodeError = async () => { throw Object.assign(new Error('header not found'), { code: -32000 }); };
+  assert.equal(await watchLoop({ poll: nodeError, sleep }), EXIT_REBUILD);
   await assert.rejects(watchLoop({ poll: async () => { throw new Error('endpoint is on chain 1'); }, sleep }), /chain 1/);
 });
 
