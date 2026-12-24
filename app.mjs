@@ -7,7 +7,30 @@ const $ = (id) => document.getElementById(id);
 const lines = [];
 const log = (s) => { lines.push(s); $('log').textContent = lines.join('\n'); };
 const show = (id, state, text) => { const el = $(id); el.hidden = false; el.dataset.state = state; el.textContent = text; };
-const reason = (e) => String(e?.message ?? e).replace(/[\s.;]+$/, '');
+// Entry gateway failures in plain words. The log keeps the original text.
+const PORT = 'Gateways usually listen on port 9001, which a restricted network may block. Another network, such as a phone hotspot, may work';
+const reason = (e) => {
+  const text = String(e?.message ?? e).replace(/[\s.;]+$/, '');
+  if (/query to nym API/.test(text)) return 'this browser could not reach the Nym directory (validator.nymtech.net), which lists the entry gateways. The network or a browser extension may be blocking it';
+  if (/gateway client error.*There was a network error/.test(text)) return `this browser could not connect to a Nym entry gateway. ${PORT}`;
+  if (/last one: did not open within/.test(text)) return `no mixnet tunnel gave an answer, and the last one did not open in time. ${PORT}`;
+  if (/gateway (client|selection) error/.test(text)) return 'no mixnet tunnel gave an answer, and the last entry gateway did not finish the connection (its own error is in the request log)';
+  return text;
+};
+
+// Someone whose tunnel is slow or does not open can still see a working run. The box is moved under
+// the one of the button that was pressed: the relay box is far down the page. While the page is
+// trying there is only a link, so that a video being watched does not vanish when the answer comes.
+const SLOW_MS = 30_000;
+let active; // the box of the action that is running
+let gaveUp = false;
+const recording = (note, play = false) => {
+  $(active).after($('recording'));
+  $('recording').hidden = false;
+  $('recording-note').textContent = note;
+  $('player').hidden = !play;
+  if (play) $('player').src = 'pitch.mp4#t=12';
+};
 
 // A silent exit is not asked again, the action moves to new tunnels. A node that turns the request
 // down shows that the exit works, so the next node is asked through the same tunnel.
@@ -26,7 +49,11 @@ async function viaMixnet(step, action) {
   step(`${live ? 'Asking through the open tunnel' : 'Opening a mixnet tunnel and asking through it'}, with more tunnels alongside if it takes long`);
   const kept = live;
   live = undefined; // if every tunnel fails, none is left
-  const { lane, value: answer } = await race({ log, ask, live: kept });
+  const { lane, value: answer } = await race({ log, ask, live: kept }).catch((e) => {
+    gaveUp = navigator.onLine;
+    if (gaveUp) recording('What a working run looks like, recorded on 24 December 2026 with the waiting cut out:', true);
+    throw e;
+  });
   live = lane;
   if (answer.error) throw answer.error;
   return answer.value;
@@ -40,8 +67,12 @@ async function run(box, work) {
   const tick = () => show(box, 'busy', `${now}… ${elapsed()} elapsed`);
   const busy = (on) => { for (const id of ['go', 'ip', 'send']) $(id).disabled = on; };
   busy(true);
+  active = box;
+  gaveUp = false;
+  $('recording').hidden = true;
   const timer = setInterval(tick, 500);
-  try { await work((s) => { now = s; tick(); }, elapsed); } finally { clearInterval(timer); busy(false); }
+  const slow = setTimeout(() => recording('This is taking longer than usual, and the page is still trying. If this network blocks port 9001, no tunnel will open. A working run, recorded earlier:'), SLOW_MS);
+  try { await work((s) => { now = s; tick(); }, elapsed); } finally { clearInterval(timer); clearTimeout(slow); if (!gaveUp) $('recording').hidden = true; busy(false); }
 }
 
 $('go').onclick = () => {
