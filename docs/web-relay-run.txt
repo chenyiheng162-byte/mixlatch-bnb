@@ -64,3 +64,26 @@ No requests yet.
 $ node scripts/web-relay.mjs <transaction signed for no chain id>
 No requests yet.
 [fail] Refused: a legacy transaction without a chain id can be replayed on any chain; nothing was sent.
+
+## Run 5 (separate fresh clone, a later rerun on a loaded machine; nothing made to fail on purpose)
+opening mixnet tunnel…
+relay failed: operation timed out
+reloading the page for tunnel 2 of 3; nothing was sent in clear
+opening mixnet tunnel…
+tunnel ready
+eth_sendRawTransaction -> bsc-testnet-dataseed.bnbchain.org via mixnet: timeout (60005 ms)
+eth_sendRawTransaction -> bsc-testnet-rpc.publicnode.com via mixnet: timeout (60012 ms)
+relay failed: eth_sendRawTransaction: 2 mixnet attempts failed; nothing was sent in clear
+reloading the page for tunnel 3 of 3; nothing was sent in clear
+opening mixnet tunnel…
+tunnel ready
+eth_sendRawTransaction -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (13449 ms)
+eth_getTransactionReceipt -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (1627 ms)
+eth_getTransactionReceipt -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (2188 ms)
+{
+  "hash": "0x0159c156b455e9cf2971d325d14646d0e0feb2090ecc53eafdbadf71e8d4aebf",
+  "block": 150327675,
+  "success": true,
+  "gasUsed": 21000
+}
+[ok] Mined in block 150327675, relayed through the mixnet in 251 s. 0x0159c156b455e9cf2971d325d14646d0e0feb2090ecc53eafdbadf71e8d4aebf (this link opens over your normal connection, so the explorer sees your IP address)

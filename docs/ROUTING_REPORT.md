@@ -219,6 +219,7 @@ The demo's "Relay through mixnet" box was driven in headless Chrome with [`scrip
 | 2 | New tunnel after a reload by hand | Block shown 42 s after the click |
 | 3 | Current page | Block shown after 28 s |
 | 4 | Current page, first tunnel made to fail on purpose by the test | Page moved to tunnel 2 by itself, block shown after 30 s |
+| 5 | Current page, separate fresh clone, nothing made to fail | Tunnel 1 did not open, tunnel 2 got no answer, tunnel 3 showed the block; 251 s after the click |
 
 No new transaction has been sent from the box yet. A transaction signed for chain 56 and a legacy one without a chain id were refused with no tunnel opened. When the node rejects a transaction, the page says so instead of "may have been sent". [`test/web.test.mjs`](../test/web.test.mjs) runs the page's own script against a scripted mixnet for all of these cases.
 
