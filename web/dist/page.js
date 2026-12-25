@@ -7640,6 +7640,7 @@ function serializeSignature({ r, s, to = "hex", v, yParity }) {
 init_decodeFunctionResult();
 init_encodeFunctionData();
 init_getAddress();
+init_toBytes();
 init_toHex();
 init_keccak256();
 
@@ -7844,7 +7845,10 @@ var abi2 = parseAbi([
   "function register(string agentURI) returns (uint256 agentId)",
   "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)"
 ]);
-var agentUri = ({ name, description }) => `data:application/json,${encodeURIComponent(JSON.stringify({ type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1", name, description }))}`;
+function agentUri({ name, description }) {
+  const file = JSON.stringify({ description, image: "", name, registrations: [], services: [], type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1" });
+  return `data:application/json;base64,${btoa(String.fromCharCode(...stringToBytes(file)))}`;
+}
 async function signRegistration({ account, uri, nonce = 0 }) {
   const call = { to: REGISTRY, value: 0n, data: encodeFunctionData({ abi: abi2, functionName: "register", args: [uri] }) };
   const raw = await account.signTransaction({ ...call, type: "legacy", chainId: CHAINS["bsc-testnet"].id, nonce, gas: GAS, gasPrice: 0n });

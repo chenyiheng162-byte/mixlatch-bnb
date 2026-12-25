@@ -248,7 +248,7 @@ The demo video replays that transaction from the published page (9 s, on a tunne
 
 ## Agent registration, gas paid by a sponsor
 
-`examples/register-agent.mjs` and the demo's "Register a test agent" button send an ERC-8004 `register` call to the registry `0x8004A818BFB912233c491871b3d84c89A494BD9e` on BSC testnet at gas price 0, through the MegaFuel paymaster. <!-- agent-run -->On 24 December 2026 a dry run got the sponsor's yes through the mixnet in 13.8 s. The registration itself has not been sent yet.<!-- /agent-run --> The Node guard blocked nothing during the dry run, because nothing tried to leave another way ([log](agent-run.txt)).
+`examples/register-agent.mjs` and the demo's "Register a test agent" button send an ERC-8004 `register` call to the registry `0x8004A818BFB912233c491871b3d84c89A494BD9e` on BSC testnet at gas price 0, through the MegaFuel paymaster. <!-- agent-run -->On 25 December 2026 (UTC) a dry run got the sponsor's yes through the mixnet in 22.5 s. The registration itself has not been sent yet.<!-- /agent-run --> The Node guard blocked nothing during the dry run, because nothing tried to leave another way ([log](agent-run.txt)).
 
 ## Wallet check from clean machines
 

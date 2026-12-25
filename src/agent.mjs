@@ -1,20 +1,24 @@
 // Registers an AI agent identity (ERC-8004) on BSC testnet without a wallet or gas. The registry, the
 // sponsor (MegaFuel, a paymaster for BNB Chain) and the zero gas price are the ones the official
 // bnbagent-sdk uses. Everything here goes through the rpc objects it is given, so through the mixnet.
-import { decodeEventLog, encodeFunctionData, getAddress, numberToHex, parseAbi } from 'viem';
+import { decodeEventLog, encodeFunctionData, getAddress, numberToHex, parseAbi, stringToBytes } from 'viem';
 import { CHAINS, checkTestnetTx } from './bnb.mjs';
 
 export const SPONSOR = 'https://bsc-megafuel-testnet.nodereal.io';
 export const REGISTRY = '0x8004A818BFB912233c491871b3d84c89A494BD9e';
-const GAS = 600_000n; // the node estimated 370,000 on 2026-12-24; unused gas costs nobody anything
+const GAS = 600_000n; // the node estimated 440,000 on 2026-12-24; unused gas costs nobody anything
 
 const abi = parseAbi([
   'function register(string agentURI) returns (uint256 agentId)',
   'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)',
 ]);
 
-// The public description of the agent, kept in the identity itself instead of on a web host.
-export const agentUri = ({ name, description }) => `data:application/json,${encodeURIComponent(JSON.stringify({ type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1', name, description }))}`;
+// The public description of the agent, kept in the identity itself instead of on a web host. Base64 and these
+// fields, sorted, because bnbagent-sdk writes them that way and reads no other kind of data URI.
+export function agentUri({ name, description }) {
+  const file = JSON.stringify({ description, image: '', name, registrations: [], services: [], type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1' });
+  return `data:application/json;base64,${btoa(String.fromCharCode(...stringToBytes(file)))}`;
+}
 
 // `account` is a viem local account. Its key stays where it is: only the signed result is returned.
 // A gas price of 0 means that no node takes this transaction unless the sponsor pays for it.

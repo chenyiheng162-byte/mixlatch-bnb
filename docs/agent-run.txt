@@ -1,7 +1,7 @@
-# 2026-12-24, node examples/register-agent.mjs --dry-run, tunnel set-up lines left out. Signed with a throwaway key and not sent.
+# 2026-12-25 UTC, node examples/register-agent.mjs --dry-run, tunnel set-up lines left out. Signed with a throwaway key and not sent.
 [register-agent] opening mixnet tunnel
 [register-agent] tunnel up, clearnet guard armed
-[register-agent] signed locally: 0x74f77a4967d4811b4321709cd8f429b3d959985ac369248f5521e19d62f077ab, from 0xD69dE3b61dE2Da91a0bdC31fAb60724c4C60957b, nonce 0
-[register-agent] pm_isSponsorable via mixnet bsc-megafuel-testnet.nodereal.io: ok (13796 ms)
-{"sponsored":true,"sent":false,"hash":"0x74f77a4967d4811b4321709cd8f429b3d959985ac369248f5521e19d62f077ab","from":"0xD69dE3b61dE2Da91a0bdC31fAb60724c4C60957b"}
+[register-agent] signed locally: 0x8ef3e576d8b6bade744a19b78eb9f1fc1e69d5c1b61abd4b3fbd6216fb5f199d, from 0x5b6410Ce8DD3946b5AcD8356f7BF0Dd4E0973353, nonce 0
+[register-agent] pm_isSponsorable via mixnet bsc-megafuel-testnet.nodereal.io: ok (22546 ms)
+{"sponsored":true,"sent":false,"hash":"0x8ef3e576d8b6bade744a19b78eb9f1fc1e69d5c1b61abd4b3fbd6216fb5f199d","from":"0x5b6410Ce8DD3946b5AcD8356f7BF0Dd4E0973353"}
 [register-agent] blocked clearnet attempts: 0

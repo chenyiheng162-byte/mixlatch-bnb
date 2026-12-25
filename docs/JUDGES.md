@@ -11,7 +11,7 @@
 1. Open the web demo and wait for "Ready. No tunnel yet."
 2. Press **Try a clearnet bypass**. "Blocked" means the browser refused a direct request.
 3. Press **Check through mixnet**. Allow a few minutes. A good run ends with "Success", a block and a balance.
-4. Press **Register a test agent**. It uses the tunnel that is already open. The page makes a throwaway key and registers an ERC-8004 agent identity on BSC testnet; the MegaFuel sponsor pays the gas. You get the agent id and the transaction. <!-- agent-run -->On 24 December 2026 a dry run got the sponsor's yes through the mixnet in 13.8 s. The registration itself has not been sent yet.<!-- /agent-run -->
+4. Press **Register a test agent**. It uses the tunnel that is already open. The page makes a throwaway key and registers an ERC-8004 agent identity on BSC testnet; the MegaFuel sponsor pays the gas. You get the agent id and the transaction. <!-- agent-run -->On 25 December 2026 (UTC) a dry run got the sponsor's yes through the mixnet in 22.5 s. The registration itself has not been sent yet.<!-- /agent-run -->
 5. **If no tunnel opens**, the page gives the likely reason and shows the recording. From 0:12 to 0:38 it has a balance read, two different IP addresses and a replayed transaction. A failed run shows that nothing falls back to clearnet, not that a read works.
 
 On 24 December 2026 step 3 worked on 20 of 20 visits on GitHub-hosted runners (median 19.5 s, slowest 38 s). An earlier version, which tried one tunnel after another, worked on 8 of the 16 visits we let run to the end on our own busy machine with a VPN. It cannot work on a network that blocks the Nym gateways, usually on port 9001.
@@ -30,7 +30,7 @@ On 24 December 2026 step 3 worked on 20 of 20 visits on GitHub-hosted runners (m
 - 8 of 14 tunnels did not open in the Node test. Through the open ones 821 of 834 requests succeeded, with medians of 1.3 to 3.0 s against 0.2 s directly. Not for trading.
 - The Node guard stopped 14 of 17 ways around the mixnet and is not an operating-system firewall. The web page does not block a deliberately written direct WebSocket.
 - The Nym API, the entry gateway and the web host still see your IP address.
-- Relay has been run with five transactions, all self-transfers on BSC testnet; not on mainnet or opBNB.
+- Relay of pasted or locally signed transfers has been run five times, all self-transfers on BSC testnet; not on mainnet or opBNB.
 - `cast` and wallets are untested. Of MCP servers, only the official BNB Chain one was tried. Unaudited.
 
 Written with AI assistance.
