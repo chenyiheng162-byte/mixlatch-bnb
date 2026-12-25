@@ -45,12 +45,13 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <ul class="muted">
 <li><b>Try a clearnet bypass</b> answers at once: the browser refuses a direct request.</li>
 <li><b>Check through mixnet</b> opens a mixnet tunnel first, or uses the one still open. If there is no answer after 20 seconds, a second tunnel starts next to it, then a third, and the first answer counts. A tunnel that fails is replaced, up to six new ones for a check. Allow a few minutes: some exits fail, and sometimes all of them do.</li>
+<li><b>Register a test agent</b> sends a real BSC testnet transaction. No wallet and no test coins: this page makes a throwaway key, signs an ERC-8004 agent registration, and the MegaFuel sponsor pays the gas. The transaction, the sponsor check and the receipt all go through the mixnet.</li>
 <li><b>Compare source IP</b> sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
 </ul>
 
 <label>Network <select id="chain"><option value="bsc-testnet">BSC testnet</option><option value="bsc">BSC mainnet (read only)</option><option value="opbnb">opBNB (read only)</option></select></label>
 <label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
-<div class="buttons"><button id="go" type="button" disabled>Check through mixnet</button><button id="leak" type="button" disabled>Try a clearnet bypass</button><button id="ip" type="button" disabled>Compare source IP</button></div>
+<div class="buttons"><button id="go" type="button" disabled>Check through mixnet</button><button id="agent" type="button" disabled>Register a test agent</button><button id="leak" type="button" disabled>Try a clearnet bypass</button><button id="ip" type="button" disabled>Compare source IP</button></div>
 
 <div id="status" class="box" role="status" data-state="idle">Loading the demo script. The buttons turn on when it is ready. If they do not, reload the page.</div>
 <div id="recording" class="box" hidden>
@@ -58,6 +59,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <video id="player" controls muted playsinline preload="metadata" hidden></video>
 </div>
 <dl id="result" hidden></dl>
+<div id="registration" class="box" role="status" hidden></div>
 <div id="bypass" class="box" role="status" hidden></div>
 <div id="source" class="box" role="status" hidden></div>
 
@@ -83,6 +85,7 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 </details>
 
 <h2>What this does not hide</h2>
+<p class="muted">The test agent is public like any transaction: its new address, its description and the time are on chain for good, and the sponsor sees them too. Its key signs once and is not kept, so nobody can use that agent again. The sponsor is a third party and can stop paying at any time; the page asks first and says so.</p>
 <p class="muted">Only your network address is hidden. The RPC node still sees the address you ask about, and when a tunnel is slow it gets the same question from more than one exit. A second node is asked only if the first one turns the request down or three tunnels have been tried. This page was loaded from its web host over the normal internet, and your IP is visible to the Nym API and to the entry gateway of every tunnel the page opens. Unaudited hackathon software.</p>
 <p class="muted"><a href="https://github.com/chenyiheng162-byte/mixlatch-bnb/blob/main/docs/ROUTING_REPORT.md" rel="noreferrer">Routing report</a></p>
 <script type="module" src="dist/page.js"></script>

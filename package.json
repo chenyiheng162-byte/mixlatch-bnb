@@ -14,7 +14,7 @@
     "mixlatch": "bin/mixlatch.mjs"
   },
   "scripts": {
-    "test": "node --test test/core.test.mjs test/serve-watch.test.mjs test/bypass.test.mjs test/sign-and-relay.test.mjs test/relay.test.mjs test/web.test.mjs test/web-race.test.mjs test/latency.test.mjs test/mcp.test.mjs test/inside.test.mjs",
+    "test": "node --test test/core.test.mjs test/serve-watch.test.mjs test/bypass.test.mjs test/sign-and-relay.test.mjs test/relay.test.mjs test/web.test.mjs test/web-race.test.mjs test/latency.test.mjs test/mcp.test.mjs test/inside.test.mjs test/agent.test.mjs",
     "bypass": "node scripts/bypass.mjs",
     "report": "node scripts/report.mjs",
     "build": "esbuild page=web/app.mjs tunnel=web/tunnel.mjs --bundle --format=esm --conditions=browser --outdir=web/dist"

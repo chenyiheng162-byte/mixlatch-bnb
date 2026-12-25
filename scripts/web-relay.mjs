@@ -1,6 +1,8 @@
 // Drives the web demo's "Relay through mixnet" box in headless Chrome, muted: pastes a signed
 // raw transaction, presses the button and prints what the page says. It signs nothing.
 //   node scripts/web-relay.mjs <signed raw tx> [screenshot.png]
+//   node scripts/web-relay.mjs --agent [screenshot.png]   presses "Register a test agent" instead: the page
+//                                                       signs with a throwaway key and a real testnet transaction goes out
 // Serves web/ on a loopback port itself; set DEMO=<url> to drive the published page instead.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -11,7 +13,9 @@ import { join } from 'node:path';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const [raw, shot] = process.argv.slice(2);
-if (!raw) { console.error('usage: web-relay.mjs <signed raw tx> [screenshot.png]'); process.exit(2); }
+if (!raw) { console.error('usage: web-relay.mjs <signed raw tx> | --agent [screenshot.png]'); process.exit(2); }
+const agent = raw === '--agent';
+const [button, box] = agent ? ['#agent', '#registration'] : ['#send', '#relay'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let url = process.env.DEMO;
@@ -50,15 +54,15 @@ try {
   await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 1200, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url });
-  for (let i = 0; i < 240 && !(await js(`!!document.querySelector('#send')?.onclick`)); i++) await sleep(500);
-  await js(`document.querySelector('#raw').value = ${JSON.stringify(raw)}; document.querySelector('#send').click()`);
+  for (let i = 0; i < 240 && !(await js(`!!document.querySelector('${button}')?.onclick`)); i++) await sleep(500);
+  await js(`${agent ? '' : `document.querySelector('#raw').value = ${JSON.stringify(raw)}; `}document.querySelector('${button}').click()`);
   // the page may try up to six tunnels
   let state;
-  for (let i = 0; i < 1800 && state !== 'ok' && state !== 'fail'; i++) { await sleep(500); state = await js(`document.querySelector('#relay')?.dataset.state`); }
+  for (let i = 0; i < 1800 && state !== 'ok' && state !== 'fail'; i++) { await sleep(500); state = await js(`document.querySelector('${box}')?.dataset.state`); }
   console.log(await js(`document.querySelector('#log').textContent`));
-  console.log(`[${state}] ${await js(`document.querySelector('#relay').textContent`)}`);
+  console.log(`[${state}] ${await js(`document.querySelector('${box}').textContent`)}`);
   if (shot) {
-    await js(`document.querySelector('#relay').scrollIntoView({ block: 'end' })`);
+    await js(`document.querySelector('${box}').scrollIntoView({ block: 'end' })`);
     writeFileSync(shot, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   }
   code = state === 'ok' ? 0 : 1;

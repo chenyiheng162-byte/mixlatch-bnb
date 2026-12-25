@@ -11,7 +11,8 @@
 1. Open the web demo and wait for "Ready. No tunnel yet."
 2. Press **Try a clearnet bypass**. "Blocked" means the browser refused a direct request.
 3. Press **Check through mixnet**. Allow a few minutes. A good run ends with "Success", a block and a balance.
-4. **If no tunnel opens**, the page gives the likely reason and shows the recording. From 0:12 to 0:38 it has a balance read, two different IP addresses and a replayed transaction. A failed run shows that nothing falls back to clearnet, not that a read works.
+4. Press **Register a test agent**. It uses the tunnel that is already open. The page makes a throwaway key and registers an ERC-8004 agent identity on BSC testnet; the MegaFuel sponsor pays the gas. You get the agent id and the transaction. <!-- agent-run -->On 24 December 2026 a dry run got the sponsor's yes through the mixnet in 13.8 s. The registration itself has not been sent yet.<!-- /agent-run -->
+5. **If no tunnel opens**, the page gives the likely reason and shows the recording. From 0:12 to 0:38 it has a balance read, two different IP addresses and a replayed transaction. A failed run shows that nothing falls back to clearnet, not that a read works.
 
 On 24 December 2026 step 3 worked on 20 of 20 visits on GitHub-hosted runners (median 19.5 s, slowest 38 s). An earlier version, which tried one tunnel after another, worked on 8 of the 16 visits we let run to the end on our own busy machine with a VPN. It cannot work on a network that blocks the Nym gateways, usually on port 9001.
 
@@ -21,8 +22,8 @@ On 24 December 2026 step 3 worked on 20 of 20 visits on GitHub-hosted runners (m
 |---|---|
 | Network-flow coverage (30%) | Wallet reads, transaction relay, receipts and the DNS lookups for RPC hosts go through `@nymproject/mix-fetch`. [Every outbound flow is listed](ROUTING_REPORT.md#outbound-flows), clearnet ones with the reason. |
 | Routing report (25%) | [Source IP comparison](ROUTING_REPORT.md#source-ip), [17 bypass attempts](ROUTING_REPORT.md#accidental-bypass), [latency of seven flows](ROUTING_REPORT.md#latency-milliseconds) with and without the mixnet, raw data included. |
-| End to end on BNB Chain (25%) | A signed testnet transaction relayed from a local copy of the page was mined in [block 150357996](https://testnet.bscscan.com/tx/0xc2f0ec830e3a4af047bb1bd261af6fc1d4c409559c4346d741c3fff39c6f0746). |
-| BNB stack (20%) | BSC, BSC testnet and opBNB, official dataseed nodes first. Multicall3 fetches block and balances in one round trip. No contract of its own. |
+| End to end on BNB Chain (25%) | A signed testnet transaction relayed from a local copy of the page was mined in [block 150357996](https://testnet.bscscan.com/tx/0xc2f0ec830e3a4af047bb1bd261af6fc1d4c409559c4346d741c3fff39c6f0746). Step 4 lets you make one yourself. |
+| BNB stack (20%) | BSC, BSC testnet and opBNB, official dataseed nodes first. Multicall3 fetches block and balances in one round trip. ERC-8004 agent registration with gas paid by MegaFuel. The [official BNB Chain MCP server](ROUTING_REPORT.md#the-official-mcp-server), unmodified, over the mixnet. No contract of its own. |
 
 ## Limits
 
@@ -30,6 +31,6 @@ On 24 December 2026 step 3 worked on 20 of 20 visits on GitHub-hosted runners (m
 - The Node guard stopped 14 of 17 ways around the mixnet and is not an operating-system firewall. The web page does not block a deliberately written direct WebSocket.
 - The Nym API, the entry gateway and the web host still see your IP address.
 - Relay has been run with five transactions, all self-transfers on BSC testnet; not on mainnet or opBNB.
-- `cast`, wallets and MCP servers are untested. Unaudited.
+- `cast` and wallets are untested. Of MCP servers, only the official BNB Chain one was tried. Unaudited.
 
 Written with AI assistance.

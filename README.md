@@ -14,7 +14,7 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 | Source IP with and without the mixnet | Web demo, "Compare source IP" button; [report](docs/ROUTING_REPORT.md#source-ip); [routing-check workflow](.github/workflows/routing-check.yml) |
 | Detection or prevention of an accidental bypass | `npm run bypass` (offline); [bypass table](docs/ROUTING_REPORT.md#accidental-bypass); [closed container](docs/ROUTING_REPORT.md#a-container-with-no-network); web demo, "Try a clearnet bypass" |
 | Latency of at least three flows with and without the mixnet | [Latency](docs/ROUTING_REPORT.md#latency-milliseconds): several tunnels and exits, raw samples in [`docs/latency/`](docs/latency/), tables recomputed by `node scripts/latency-summary.mjs` |
-| Working end to end on BNB Chain | Web demo (read a wallet, relay a signed testnet transaction); [`status`, `serve` and relay logs](docs/ROUTING_REPORT.md#end-to-end-on-bnb-chain) |
+| Working end to end on BNB Chain | Web demo (read a wallet, [register a test agent](#register-an-agent-no-wallet-no-gas) without a wallet or gas, relay a signed testnet transaction); [`status`, `serve` and relay logs](docs/ROUTING_REPORT.md#end-to-end-on-bnb-chain) |
 
 ## BNB stack used
 
@@ -22,7 +22,7 @@ An RPC provider normally sees your IP address next to the wallets you ask about.
 - The official BNB Chain dataseed RPC nodes first, other public nodes as failover.
 - Multicall3 to read block, BNB and BEP-20 balances (USDT and USDC on BSC) in one mixnet round trip.
 - Signed-transaction relay and receipt polling on BSC testnet, including local signing from a nonce read through the mixnet.
-
+- ERC-8004 agent identity on BSC testnet, with the gas paid by the MegaFuel paymaster: the registry and sponsor that BNB Chain's own [bnbagent-sdk](https://github.com/bnb-chain/bnbagent-sdk) uses.
 - The official [BNB Chain MCP server](https://github.com/bnb-chain/bnbchain-mcp), unmodified, reading BSC and BSC testnet through the mixnet.
 
 Mixlatch deploys no contract of its own: it protects the network path, not on-chain data.
@@ -38,6 +38,7 @@ Mixlatch deploys no contract of its own: it protects the network path, not on-ch
 | BNB calls | `src/bnb.mjs` | Block, BNB balance and token balances in one Multicall3 call; relay of an already signed transaction and waiting for its receipt. |
 | MCP example | `examples/bnb-mcp.mjs`, `src/mcp.mjs` | Runs the unmodified official BNB Chain MCP server with its RPC calls sent through the mixnet. |
 | Closed container | `examples/inside.mjs` | Gives an agent in a container without a network one way out: the Unix socket of `mixlatch serve`. |
+| Agent identity | `src/agent.mjs`, `examples/register-agent.mjs` | Registers an ERC-8004 identity on BSC testnet without test coins; sponsor check, send and receipt go through the mixnet. |
 | Signing example | `examples/sign-and-relay.mjs` | Reads nonce, gas price and balance through the mixnet, signs a BSC testnet transfer on your machine, relays it and waits for the block. |
 | Agent | `bin/mixlatch.mjs` | `status`, `watch`, `broadcast` and `serve` on BSC, BSC testnet and opBNB. `watch` retries, and opens a new tunnel in a new process when the old one stops working. |
 
@@ -58,6 +59,8 @@ node scripts/testnet-tx.mjs new          # throwaway testnet key in ~/.config/mi
 node scripts/testnet-tx.mjs 0            # signs a 0-value self-transfer offline (argument: nonce)
 node examples/sign-and-relay.mjs --dry-run  # reads the nonce through the mixnet, signs, does not send
 node examples/sign-and-relay.mjs         # the same, then relays and waits for the block
+node examples/register-agent.mjs --dry-run  # asks the gas sponsor through the mixnet, signs, does not send
+node examples/register-agent.mjs --name "My agent"  # registers an ERC-8004 identity; needs no coins
 npm run build && npx --yes serve web     # browser demo
 npm run report           # re-measures on one tunnel and writes docs/measurements.json
 npm run report -- --rounds 3             # 20 requests per flow on each of 3+ tunnels, into docs/latency/
@@ -131,6 +134,12 @@ It has been run end to end on BSC testnet three times on 2026-12-24 with a funde
 node scripts/testnet-tx.mjs new          # prints the test address; fund it with tBNB
 node --import ./scripts/watch-probe.mjs examples/sign-and-relay.mjs --value 0.00001
 ```
+
+## Register an agent: no wallet, no gas
+
+An agent's first public act is often to register its identity, and whoever takes that transaction sees the IP address it came from. Press **Register a test agent** in the web demo, or run [`examples/register-agent.mjs`](examples/register-agent.mjs) with your own key in `MIXLATCH_KEY_FILE`. It asks the sponsor whether it pays, signs an ERC-8004 `register` call at gas price 0 on your side, sends it to the sponsor and reads the receipt from a BSC testnet node, all through the mixnet. <!-- agent-run -->On 24 December 2026 a dry run got the sponsor's yes through the mixnet in 13.8 s. The registration itself has not been sent yet.<!-- /agent-run --> ([log](docs/agent-run.txt))
+
+The web page signs with a new key that it does not keep, so that agent is only a demonstration. If an answer is lost, the page keeps the signed bytes, and the next press sends the same transaction instead of a second one. The sponsor is a third party on a testnet and can stop paying; then nothing is sent and the page says so. The identity, its text and the time are public. Tests run against a simulated sponsor and node ([`test/agent.test.mjs`](test/agent.test.mjs), [`test/web.test.mjs`](test/web.test.mjs)).
 
 ## Relay from the web page
 

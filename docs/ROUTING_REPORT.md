@@ -7,6 +7,7 @@ Run at 2026-12-23T20:36:07.727Z, Node v26.15.1, one machine, one tunnel, no HTTP
 | Flow | Route | Why / who sees your IP |
 |---|---|---|
 | JSON-RPC to BSC, BSC testnet, opBNB (reads including nonce and gas price, signed-transaction relay, receipt polling) | mixnet | RPC node sees the exit IP |
+| Agent registration: sponsor check and send to MegaFuel (`bsc-megafuel-testnet.nodereal.io`), receipt from a BSC testnet node | mixnet | The sponsor sees the exit IP, the new address and the public agent description |
 | DNS for RPC hosts | mixnet (DNS over HTTPS inside the tunnel, by the Nym SDK) | A public resolver sees the RPC host name coming from the exit IP. We keep the SDK defaults; the packaged WASM lists Quad9 (`9.9.9.9`), Cloudflare (`1.1.1.1`) and Google (`8.8.8.8`) |
 | IP echo used by this report, second half of the comparison | mixnet | `api.ipify.org` sees the exit IP |
 | Nym API (`validator.nymtech.net:443`) for topology | clearnet | Needed to find gateways before a tunnel exists. The Nym API sees your IP. |
@@ -244,6 +245,10 @@ The demo's "Relay through mixnet" box was driven in headless Chrome with [`scrip
 A new transaction followed: a zero-value self-transfer signed by a script and pasted into the page served locally, [`0xc2f0ec83…0746`](https://testnet.bscscan.com/tx/0xc2f0ec830e3a4af047bb1bd261af6fc1d4c409559c4346d741c3fff39c6f0746), in block 150357996 27 s after the click. Its nonce was looked up beforehand over a direct connection. A transaction signed for chain 56 and a legacy one without a chain id were refused with no tunnel opened. When the node rejects a transaction, the page says so instead of "may have been sent". [`test/web.test.mjs`](../test/web.test.mjs) runs the page's own script against a scripted mixnet for all of these cases.
 
 The demo video replays that transaction from the published page (9 s, on a tunnel that was already open). The four takes just before the one shown failed at the first wallet check after three tunnels each, 311 to 444 s after the click, on a busy machine with a commercial VPN; load, VPN and mixnet were not separated.
+
+## Agent registration, gas paid by a sponsor
+
+`examples/register-agent.mjs` and the demo's "Register a test agent" button send an ERC-8004 `register` call to the registry `0x8004A818BFB912233c491871b3d84c89A494BD9e` on BSC testnet at gas price 0, through the MegaFuel paymaster. <!-- agent-run -->On 24 December 2026 a dry run got the sponsor's yes through the mixnet in 13.8 s. The registration itself has not been sent yet.<!-- /agent-run --> The Node guard blocked nothing during the dry run, because nothing tried to leave another way ([log](agent-run.txt)).
 
 ## Wallet check from clean machines
 

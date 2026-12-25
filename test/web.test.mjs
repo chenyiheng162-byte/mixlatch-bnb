@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
-import { keccak256 } from 'viem';
+import { encodeEventTopics, keccak256, parseAbi, recoverTransactionAddress } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { REGISTRY } from '../src/agent.mjs';
 
 const { outputFiles } = await build({ entryPoints: [new URL('../web/app.mjs', import.meta.url).pathname], bundle: true, format: 'iife', write: false, conditions: ['browser'] });
 const script = outputFiles[0].text;
@@ -20,7 +21,7 @@ const answer = (body) => (body instanceof Response ? body : new Response(JSON.st
 async function visit({ tunnels, fields = {}, press, failure = 'operation timed out', quick = false, online = true, alone = false, again }) {
   const seen = { opened: 0, most: 0, frames: new Set(), sent: [], asked: [] };
   const make = () => ({ dataset: {}, value: '', textContent: '', kids: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, after(n) { n.under = this; }, remove() { seen.frames.delete(this); } });
-  const el = Object.fromEntries(['go', 'leak', 'ip', 'send', 'status', 'result', 'bypass', 'source', 'relay', 'raw', 'chain', 'addr', 'log', 'recording', 'recording-note', 'player'].map((id) => [id, make()]));
+  const el = Object.fromEntries(['go', 'agent', 'leak', 'ip', 'send', 'registration', 'status', 'result', 'bypass', 'source', 'relay', 'raw', 'chain', 'addr', 'log', 'recording', 'recording-note', 'player'].map((id) => [id, make()]));
   el.chain.value = 'bsc-testnet';
   const body = { append(frame) {
     assert.equal(frame.src, 'tunnel.html');
@@ -35,18 +36,18 @@ async function visit({ tunnels, fields = {}, press, failure = 'operation timed o
         const { method, params } = init ? JSON.parse(init.body) : { method: 'ip' };
         seen.asked.push([n, method, new URL(url).host]);
         if (method === 'eth_sendRawTransaction') seen.sent.push(params[0]);
-        return answer(await tunnel(method));
+        return answer(await tunnel(method, params));
       } };
     } };
     setImmediate(() => frame.onload());
   } };
-  const document = { body, getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.leak, el.ip, el.send] };
+  const document = { body, getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.agent, el.leak, el.ip, el.send] };
   new Function('document', 'navigator', 'indexedDB', 'fetch', 'setTimeout', 'setInterval', script)(
     document, { onLine: online }, {}, async () => answer({ ip: '192.0.2.1' }), quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : (f, ms) => setTimeout(f, ms === 30_000 ? 5 : ms), // 30 s: the note that points to the recording
     (f, ms) => setInterval(f, ms === 20_000 && !alone ? 5 : ms));
   Object.entries(fields).forEach(([id, value]) => { el[id].value = value; });
   el[press].onclick();
-  const box = { send: 'relay', go: 'status', ip: 'source' }[press];
+  const box = { send: 'relay', go: 'status', ip: 'source', agent: 'registration' }[press];
   const settled = async () => { for (let i = 0; i < 500 && !['ok', 'fail'].includes(el[box].dataset.state); i++) await new Promise((r) => setTimeout(r, 10)); };
   await settled();
   if (again) { again(); el[press].onclick(); await settled(); }
@@ -165,6 +166,65 @@ test('relay: mainnet, unprotected legacy transactions and keys never open a tunn
     assert.equal(v.opened, 0);
     if (/key/.test(why)) assert.equal(v.raw, '', 'a pasted key is cleared from the box');
   }
+});
+
+// A sponsor and a node: the sponsor may refuse, the node knows what was sent through any tunnel.
+const chain = ({ sponsorable = true, refuse, lose = 0 } = {}) => {
+  const mined = new Map();
+  return (method, params) => {
+    if (method === 'pm_isSponsorable') return { result: { sponsorable } };
+    if (method === 'eth_sendRawTransaction') {
+      if (refuse) return { error: { code: -32000, message: refuse } };
+      const known = mined.has(keccak256(params[0]));
+      mined.set(keccak256(params[0]), params[0]);
+      if (lose-- > 0) silent();
+      return known ? { error: { code: -32000, message: 'transaction rejected as a copy' } } : { result: keccak256(params[0]) };
+    }
+    const tx = mined.get(params[0]);
+    return { result: tx ? { blockNumber: '0x10', status: '0x1', gasUsed: '0x5a539', logs: [], from: tx } : null };
+  };
+};
+const minted = (inner, id = 7n) => async (method, params) => {
+  const reply = inner(method, params);
+  if (method !== 'eth_getTransactionReceipt' || !reply.result) return reply;
+  const { from: signed, ...receipt } = reply.result;
+  const owner = await recoverTransactionAddress({ serializedTransaction: signed });
+  const topics = encodeEventTopics({ abi: parseAbi(['event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)']), args: { from: `0x${'0'.repeat(40)}`, to: owner, tokenId: id } });
+  return { result: { ...receipt, logs: [{ address: REGISTRY, topics, data: '0x' }] } };
+};
+
+test('test agent: a new key registers one, the sponsor is asked first and only it gets the transaction', async () => {
+  const v = await visit({ tunnels: [minted(chain())], press: 'agent', alone: true });
+  assert.equal(v.state, 'ok', v.log);
+  assert.match(v.text, /^Agent 7 registered in block 16/);
+  assert.deepEqual(v.asked.map(([, method, host]) => [method, host.split('.')[0]]), [['pm_isSponsorable', 'bsc-megafuel-testnet'], ['eth_sendRawTransaction', 'bsc-megafuel-testnet'], ['eth_getTransactionReceipt', 'bsc-testnet-dataseed']]);
+  assert.match(v.links[0].href, /^https:\/\/testnet\.bscscan\.com\/tx\/0x[0-9a-f]{64}$/);
+  const twice = await visit({ tunnels: [minted(chain())], press: 'agent', alone: true, again: () => {} });
+  assert.equal(new Set(twice.sent).size, 2, 'after a success the next press is a new agent');
+});
+
+test('test agent: when the sponsor says no, nothing is sent and the page says so', async () => {
+  const no = await visit({ tunnels: [chain({ sponsorable: false })], press: 'agent', alone: true });
+  assert.match(no.text, /^Not registered: the sponsor does not pay/);
+  assert.equal(no.sent.length, 0);
+  const refused = await visit({ tunnels: [chain({ refuse: 'policy limit reached' })], press: 'agent', alone: true });
+  assert.match(refused.text, /^Not registered: policy limit reached/);
+});
+
+test('test agent: a send whose answer is lost never becomes a second agent', async () => {
+  const lost = minted(chain({ lose: 1 }));
+  const other = await visit({ tunnels: [lost, lost], press: 'agent', alone: true });
+  assert.equal(other.state, 'ok', other.log);
+  assert.equal(other.sent.length, 2);
+  assert.equal(new Set(other.sent).size, 1, 'the second tunnel sent the same bytes');
+  const world = minted(chain({ lose: 1 }));
+  const again = await visit({ tunnels: [world, null, null, null, null, null, world], press: 'agent', alone: true, again: () => {} });
+  assert.equal(again.state, 'ok', again.log);
+  assert.equal(new Set(again.sent).size, 1, 'pressing again sent the same bytes');
+  const gone = await visit({ tunnels: [minted(chain({ lose: 1 })), null, null, null, null, null], press: 'agent', alone: true });
+  assert.match(gone.text, /^Not confirmed.*may still have been sent/);
+  const none = await visit({ tunnels: [null, null, null, null, null, null], press: 'agent' });
+  assert.match(none.text, /Nothing was sent\./);
 });
 
 test('IP comparison and wallet check use the same race', async () => {

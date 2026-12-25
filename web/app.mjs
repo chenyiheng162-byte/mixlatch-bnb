@@ -1,6 +1,8 @@
 import { getAddress } from 'viem';
 import { createMixRpc, MixRouteError, withTimeout } from '../src/transport.mjs';
 import { CHAINS, broadcast, checkTestnetTx, waitForReceipt, walletStatus } from '../src/bnb.mjs';
+import { SPONSOR, agentUri, isSponsored, mintedAgent, signRegistration } from '../src/agent.mjs';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { LANES, race, sweep } from './race.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -35,8 +37,8 @@ const recording = (note, play = false) => {
 // A silent exit is not asked again, the action moves to new tunnels. A node that turns the request
 // down shows that the exit works, so the next node is asked through the same tunnel.
 // The first tunnels all start with the same node.
-const rpcFor = (chain, tunnel) => createMixRpc({
-  endpoints: CHAINS[chain].endpoints.map((_, i, all) => all[(i + Math.floor((tunnel.turn - 1) / LANES)) % all.length]), fetch: tunnel.net.fetch, attempts: 2, retrySilent: false,
+const rpcFor = (chain, tunnel, endpoints = CHAINS[chain].endpoints) => createMixRpc({
+  endpoints: endpoints.map((_, i, all) => all[(i + Math.floor((tunnel.turn - 1) / LANES)) % all.length]), fetch: tunnel.net.fetch, attempts: 2, retrySilent: false,
   onAttempt: (a) => tunnel.closed || log(`tunnel ${tunnel.n}: ${a.method} -> ${new URL(a.url).host} via mixnet: ${a.ok ? 'answered' : a.error} (${a.ms} ms)`),
 });
 
@@ -65,7 +67,7 @@ async function run(box, work) {
   const elapsed = () => `${Math.round((Date.now() - started) / 1000)} s`;
   let now = '';
   const tick = () => show(box, 'busy', `${now}… ${elapsed()} elapsed`);
-  const busy = (on) => { for (const id of ['go', 'ip', 'send']) $(id).disabled = on; };
+  const busy = (on) => { for (const id of ['go', 'agent', 'ip', 'send']) $(id).disabled = on; };
   busy(true);
   active = box;
   gaveUp = false;
@@ -97,8 +99,56 @@ $('go').onclick = () => {
   });
 };
 
+const explorerLink = (box, hash) => $(box).append(
+  Object.assign(document.createElement('a'), { href: `https://testnet.bscscan.com/tx/${hash}`, textContent: hash, rel: 'noreferrer', target: '_blank' }),
+  ' (this link opens over your normal connection, so the explorer sees your IP address)');
+
+// A real transaction for a visitor without a wallet: a new key signs one ERC-8004 registration and
+// the sponsor pays the gas. The key is not kept anywhere, only the signed bytes are. A registration that was
+// not confirmed is kept, so that pressing again sends the same bytes and cannot register twice.
+let pending;
+$('agent').onclick = () => run('registration', async (step, elapsed) => {
+  let accepted = false;
+  try {
+    if (!pending) {
+      const uri = agentUri({ name: 'Mixlatch test agent', description: 'Throwaway test identity from the Mixlatch web demo, registered over the Nym mixnet. Nobody holds its key any more.' });
+      pending = { ...await signRegistration({ account: privateKeyToAccount(generatePrivateKey()), uri }), sent: 0 };
+      log(`signed in this page: ${pending.hash}, from new address ${pending.from}`);
+    }
+    const tx = pending;
+    try {
+      await viaMixnet(step, async (tunnel) => {
+        const sponsor = rpcFor('bsc-testnet', tunnel, [SPONSOR]);
+        if (!tx.sent && !await isSponsored(sponsor, tx)) throw new Error('the sponsor does not pay for registrations at the moment');
+        tx.sent++;
+        return broadcast(sponsor, tx.raw);
+      });
+    } catch (e) {
+      // Another tunnel's copy, or one from an earlier press, may have arrived: then the chain knows.
+      if (e instanceof MixRouteError || !(tx.sent > 1 || /already|known|node returned/i.test(e.message))) throw e;
+      log(`the sponsor answered "${e.message}" to a copy; looking for the first one on chain`);
+    }
+    accepted = true;
+    const r = await viaMixnet(() => step('Sent, waiting for a block'), (tunnel) => waitForReceipt(rpcFor('bsc-testnet', tunnel), tx.hash, { retrySilent: false, pick: (receipt) => ({ agentId: mintedAgent(receipt, tx.from) }) }));
+    log(JSON.stringify(r, null, 2));
+    pending = undefined;
+    const done = r.success && r.agentId !== undefined;
+    show('registration', done ? 'ok' : 'fail', done ? `Agent ${r.agentId} registered in block ${r.block}, through the mixnet in ${elapsed()}. You paid nothing and used no wallet. ` : `Mined in block ${r.block}, but no agent was registered. `);
+    explorerLink('registration', tx.hash);
+  } catch (e) {
+    log(`registration failed: ${e?.message ?? e}`);
+    if (pending?.sent && (accepted || e instanceof MixRouteError)) {
+      show('registration', 'fail', `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent; pressing the button again sends the same transaction, not a second one. `);
+      explorerLink('registration', pending.hash);
+    } else {
+      pending = undefined;
+      show('registration', 'fail', e instanceof MixRouteError ? `Failed after ${elapsed()}: ${reason(e)}. Nothing was sent. Press the button again for new tunnels.` : `Not registered: ${reason(e)}. The other buttons still work.`);
+    }
+  }
+});
+
 // Relays a transaction the visitor signed elsewhere. BSC testnet only, whatever the network
-// menu says; it is checked before a tunnel is opened and the page never sees a key.
+// menu says; it is checked before a tunnel is opened and the page never sees its key.
 // Sending the same bytes through several tunnels is safe: a nonce is used only once.
 $('send').onclick = () => {
   let tx;
@@ -107,9 +157,7 @@ $('send').onclick = () => {
     if (/private key/.test(e.message)) $('raw').value = '';
     return show('relay', 'fail', `Refused: ${e.message}.`);
   }
-  const link = () => $('relay').append(
-    Object.assign(document.createElement('a'), { href: `https://testnet.bscscan.com/tx/${tx.hash}`, textContent: tx.hash, rel: 'noreferrer', target: '_blank' }),
-    ' (this link opens over your normal connection, so the explorer sees your IP address)');
+  const link = () => explorerLink('relay', tx.hash);
 
   return run('relay', async (step, elapsed) => {
     let sent = 0; // a send that got no answer may still have reached the node

@@ -18,6 +18,7 @@ export const ALLOWED_METHODS = new Set([
   'eth_getBalance', 'eth_getTransactionCount', 'eth_call', 'eth_getCode', 'eth_getStorageAt',
   'eth_estimateGas', 'eth_getLogs', 'eth_getTransactionByHash', 'eth_getTransactionReceipt',
   'eth_getBlockByNumber', 'eth_getBlockByHash', 'eth_sendRawTransaction', 'net_version', 'web3_clientVersion',
+  'pm_isSponsorable', // asks a BNB Chain gas sponsor whether it would pay; changes nothing
 ]);
 
 // retrySilent: false gives up after a request that brought no complete reply, because the same
