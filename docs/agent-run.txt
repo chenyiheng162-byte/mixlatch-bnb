@@ -7,6 +7,7 @@
 [register-agent] blocked clearnet attempts: 0
 
 # 25 December 2026, node scripts/web-relay.mjs --agent, the page served locally. A real BSC testnet transaction.
+# This was the third try that day. The first (0xb49d86c90f5640eb8707f19b8f98d99ed6373068b1a2644b0d85764936b17f74) was mined, but no tunnel stayed up long enough to read its receipt. In the second the sponsor check got no answer through the mixnet, so nothing was sent.
 signed in this page: 0x19e4fa1e251be01d5d596ed0dee9725c206d37f944996f2687483b35008ba520, from new address 0x2f393E0AaD865D929f9901a4bF91677BC23c1f89
 tunnel 1: opening
 tunnel 1: open
