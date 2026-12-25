@@ -5,3 +5,22 @@
 [register-agent] pm_isSponsorable via mixnet bsc-megafuel-testnet.nodereal.io: ok (22546 ms)
 {"sponsored":true,"sent":false,"hash":"0x8ef3e576d8b6bade744a19b78eb9f1fc1e69d5c1b61abd4b3fbd6216fb5f199d","from":"0x5b6410Ce8DD3946b5AcD8356f7BF0Dd4E0973353"}
 [register-agent] blocked clearnet attempts: 0
+
+# 25 December 2026, node scripts/web-relay.mjs --agent, the page served locally. A real BSC testnet transaction.
+signed in this page: 0x19e4fa1e251be01d5d596ed0dee9725c206d37f944996f2687483b35008ba520, from new address 0x2f393E0AaD865D929f9901a4bF91677BC23c1f89
+tunnel 1: opening
+tunnel 1: open
+tunnel 2: opening
+tunnel 1: pm_isSponsorable -> bsc-megafuel-testnet.nodereal.io via mixnet: answered (18413 ms)
+tunnel 1: eth_sendRawTransaction -> bsc-megafuel-testnet.nodereal.io via mixnet: answered (2640 ms)
+tunnel 1: answered first, closing 1 other
+tunnel 1: eth_getTransactionReceipt -> bsc-testnet-dataseed.bnbchain.org via mixnet: answered (18493 ms)
+tunnel 1: answered first
+{
+  "hash": "0x19e4fa1e251be01d5d596ed0dee9725c206d37f944996f2687483b35008ba520",
+  "block": 150461199,
+  "success": true,
+  "gasUsed": 431003,
+  "agentId": "3447"
+}
+[ok] Agent 3447 registered in block 150461199, through the mixnet in 52 s. You paid nothing and used no wallet. 0x19e4fa1e251be01d5d596ed0dee9725c206d37f944996f2687483b35008ba520 (this link opens over your normal connection, so the explorer sees your IP address)
