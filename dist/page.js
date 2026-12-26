@@ -8069,16 +8069,17 @@ function openLane(turn) {
     // removing the frame ends its worker and its gateway connection
   };
 }
-function race({ ask, log: log2, live: live2 }) {
+function race({ ask, log: log2, live: live2, progress }) {
   return new Promise((resolve, reject) => {
-    const running = /* @__PURE__ */ new Set();
+    const running2 = /* @__PURE__ */ new Set();
     let left = MAX_TUNNELS;
     let won = false;
     let last;
     let timer;
+    const report = () => progress?.({ started: MAX_TUNNELS - left, running: running2.size, max: MAX_TUNNELS });
     const start = () => {
       if (!left || !navigator.onLine) {
-        if (running.size) return;
+        if (running2.size) return;
         clearInterval(timer);
         reject(new MixRouteError(navigator.onLine ? `no mixnet tunnel gave an answer (last one: ${last ?? "none left to try"})` : "this browser is offline", []));
         return;
@@ -8092,31 +8093,34 @@ function race({ ask, log: log2, live: live2 }) {
         lane.net = net;
         return ask(lane);
       }));
+      report();
     };
     const enter = (lane, asked) => {
-      running.add(lane);
+      running2.add(lane);
       asked.then((value) => {
         if (won) return;
         won = true;
         clearInterval(timer);
-        running.delete(lane);
-        log2(`tunnel ${lane.n}: answered first${running.size ? `, closing ${running.size} other${running.size > 1 ? "s" : ""}` : ""}`);
-        for (const other of running) other.close();
+        running2.delete(lane);
+        log2(`tunnel ${lane.n}: answered first${running2.size ? `, closing ${running2.size} other${running2.size > 1 ? "s" : ""}` : ""}`);
+        for (const other of running2) other.close();
         resolve({ lane, value });
       }, (e) => {
         if (won) return;
         last = String(e?.message ?? e);
         log2(`tunnel ${lane.n}: dropped, ${last}`);
-        running.delete(lane);
+        running2.delete(lane);
         lane.close();
         start();
       });
     };
     timer = setInterval(() => {
-      if (running.size < LANES) start();
+      if (running2.size < LANES) start();
     }, NEXT_MS);
-    if (live2) enter(live2, ask(live2));
-    else start();
+    if (live2) {
+      enter(live2, ask(live2));
+      report();
+    } else start();
   });
 }
 
@@ -8165,10 +8169,11 @@ async function viaMixnet(step, action) {
     if (error instanceof MixRouteError) throw error;
     return { error };
   });
-  step(`${live ? "Asking through the open tunnel" : "Opening a mixnet tunnel and asking through it"}, with more tunnels alongside if it takes long`);
+  step(`${live ? "Asking through the open tunnel" : "Opening a mixnet tunnel and asking through it"}, with more tunnels alongside if it takes long. It gives up after six new tunnels; that can take a few minutes`);
   const kept = live;
   live = void 0;
-  const { lane, value: answer } = await race({ log, ask, live: kept }).catch((e) => {
+  const progress = ({ started, running: running2, max }) => step(started ? `Trying mixnet tunnels: ${started} of up to ${max} new tunnels started, ${running2} still trying. It gives up after ${max}; that can take a few minutes` : "Asking through the open tunnel, with new tunnels alongside if it takes long");
+  const { lane, value: answer } = await race({ log, ask, live: kept, progress }).catch((e) => {
     gaveUp = navigator.onLine;
     if (gaveUp) recording("What a working run looks like, recorded on 24 December 2026 with the waiting cut out:", true);
     throw e;
@@ -8177,13 +8182,16 @@ async function viaMixnet(step, action) {
   if (answer.error) throw answer.error;
   return answer.value;
 }
+var running = false;
 async function run(box, work) {
+  if (running) return;
+  running = true;
   const started = Date.now();
   const elapsed = () => `${Math.round((Date.now() - started) / 1e3)} s`;
   let now = "";
   const tick = () => show(box, "busy", `${now}\u2026 ${elapsed()} elapsed`);
   const busy = (on) => {
-    for (const id of ["go", "agent", "ip", "send"]) $(id).disabled = on;
+    for (const id of ["go", "agent", "leak", "ip", "send", "chain", "addr", "raw"]) $(id).disabled = on;
   };
   busy(true);
   active = box;
@@ -8201,6 +8209,7 @@ async function run(box, work) {
     clearTimeout(slow);
     if (!gaveUp) $("recording").hidden = true;
     busy(false);
+    running = false;
   }
 }
 $("go").onclick = () => {
@@ -8219,7 +8228,7 @@ $("go").onclick = () => {
       const rows = [["Network", `${chain} (chain id ${s.chainId})`], ["Block", s.block], [chain === "bsc-testnet" ? "tBNB" : "BNB", s.native], ...Object.entries(s.tokens), ["Address", s.address]];
       $("result").replaceChildren(...rows.flatMap(([k, v]) => [["dt", k], ["dd", v]].map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: String(text) }))));
       $("result").hidden = false;
-      show("status", "ok", `Success in ${elapsed()}, through the mixnet.`);
+      show("status", "ok", `Success in ${elapsed()}, through the mixnet, for ${who} on ${chain}.`);
     } catch (e) {
       log(`failed: ${e?.message ?? e}`);
       show("status", "fail", `Failed after ${elapsed()}: ${reason(e)}. Nothing was sent in clear. Press the button again for new tunnels.`);
@@ -8302,7 +8311,11 @@ $("send").onclick = () => {
     }
   });
 };
+var leaking = false;
 $("leak").onclick = async () => {
+  if (leaking || running) return;
+  leaking = true;
+  $("leak").disabled = true;
   const url = CHAINS[$("chain").value].endpoints[0];
   try {
     await fetch(url, { method: "POST", body: "{}" });
@@ -8311,6 +8324,9 @@ $("leak").onclick = async () => {
   } catch {
     log(`blocked: the browser refused a direct request to ${url} (Content-Security-Policy)`);
     show("bypass", "ok", `Blocked: the browser refused a direct request to ${new URL(url).host} (Content-Security-Policy).`);
+  } finally {
+    leaking = false;
+    if (!running) $("leak").disabled = false;
   }
 };
 var ECHO = "https://api.ipify.org?format=json";
@@ -8341,6 +8357,18 @@ $("ip").onclick = () => run("source", async (step) => {
     show("source", "fail", `IP comparison failed: ${reason(e)}. ${direct ? "Press the button again for new tunnels." : "The direct request got no answer; no tunnel was used."}`);
   }
 });
+var retireCheck = () => {
+  $("result").hidden = true;
+  if (["ok", "fail"].includes($("status").dataset.state)) show("status", "idle", 'The network or address changed, so the previous result no longer applies. Press "Check through mixnet" for the new one.');
+};
+$("addr").oninput = retireCheck;
+$("chain").onchange = () => {
+  retireCheck();
+  $("bypass").hidden = true;
+};
+$("raw").oninput = () => {
+  $("relay").hidden = true;
+};
 for (const b of document.querySelectorAll("button")) b.disabled = false;
 show("status", "idle", "Ready. No tunnel yet.");
 sweep().catch(() => {

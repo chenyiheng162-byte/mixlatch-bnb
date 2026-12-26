@@ -44,13 +44,16 @@ function openLane(turn) {
 // kept from an earlier race, is asked first and gets company like a new one. A tunnel that does
 // not open, or whose ask rejects, is dropped, not asked again, and the next one starts at once in
 // its place, up to MAX_TUNNELS in all. Resolves with the winner, which stays open, and what its ask returned.
-export function race({ ask, log, live }) {
+// `progress({ started, running, max })`, if given, is called whenever a tunnel starts, so the page
+// can say how far through the wait it is.
+export function race({ ask, log, live, progress }) {
   return new Promise((resolve, reject) => {
     const running = new Set();
     let left = MAX_TUNNELS;
     let won = false;
     let last;
     let timer;
+    const report = () => progress?.({ started: MAX_TUNNELS - left, running: running.size, max: MAX_TUNNELS });
     const start = () => {
       if (!left || !navigator.onLine) {
         if (running.size) return;
@@ -67,6 +70,7 @@ export function race({ ask, log, live }) {
         lane.net = net;
         return ask(lane);
       }));
+      report();
     };
     const enter = (lane, asked) => {
       running.add(lane);
@@ -88,6 +92,6 @@ export function race({ ask, log, live }) {
       });
     };
     timer = setInterval(() => { if (running.size < LANES) start(); }, NEXT_MS);
-    if (live) enter(live, ask(live)); else start();
+    if (live) { enter(live, ask(live)); report(); } else start();
   });
 }

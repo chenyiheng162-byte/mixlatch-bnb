@@ -48,10 +48,13 @@ let live; // the tunnel that won, kept for the next action
 // node is an answer too; a MixRouteError is the tunnel's fault.
 async function viaMixnet(step, action) {
   const ask = (tunnel) => action(tunnel).then((value) => ({ value }), (error) => { if (error instanceof MixRouteError) throw error; return { error }; });
-  step(`${live ? 'Asking through the open tunnel' : 'Opening a mixnet tunnel and asking through it'}, with more tunnels alongside if it takes long`);
+  step(`${live ? 'Asking through the open tunnel' : 'Opening a mixnet tunnel and asking through it'}, with more tunnels alongside if it takes long. It gives up after six new tunnels; that can take a few minutes`);
   const kept = live;
   live = undefined; // if every tunnel fails, none is left
-  const { lane, value: answer } = await race({ log, ask, live: kept }).catch((e) => {
+  const progress = ({ started, running, max }) => step(started
+    ? `Trying mixnet tunnels: ${started} of up to ${max} new tunnels started, ${running} still trying. It gives up after ${max}; that can take a few minutes`
+    : 'Asking through the open tunnel, with new tunnels alongside if it takes long');
+  const { lane, value: answer } = await race({ log, ask, live: kept, progress }).catch((e) => {
     gaveUp = navigator.onLine;
     if (gaveUp) recording('What a working run looks like, recorded on 24 December 2026 with the waiting cut out:', true);
     throw e;
@@ -61,20 +64,24 @@ async function viaMixnet(step, action) {
   return answer.value;
 }
 
-// Shows progress in a box while work(step, elapsed) runs; one action at a time.
+// Shows progress in a box while work(step, elapsed) runs; one action at a time. The inputs are
+// locked too, so the answer on screen always belongs to the network and address on screen.
+let running = false;
 async function run(box, work) {
+  if (running) return;
+  running = true;
   const started = Date.now();
   const elapsed = () => `${Math.round((Date.now() - started) / 1000)} s`;
   let now = '';
   const tick = () => show(box, 'busy', `${now}… ${elapsed()} elapsed`);
-  const busy = (on) => { for (const id of ['go', 'agent', 'ip', 'send']) $(id).disabled = on; };
+  const busy = (on) => { for (const id of ['go', 'agent', 'leak', 'ip', 'send', 'chain', 'addr', 'raw']) $(id).disabled = on; };
   busy(true);
   active = box;
   gaveUp = false;
   $('recording').hidden = true;
   const timer = setInterval(tick, 500);
   const slow = setTimeout(() => recording('This is taking longer than usual, and the page is still trying. If this network blocks port 9001, no tunnel will open. A working run, recorded earlier:'), SLOW_MS);
-  try { await work((s) => { now = s; tick(); }, elapsed); } finally { clearInterval(timer); clearTimeout(slow); if (!gaveUp) $('recording').hidden = true; busy(false); }
+  try { await work((s) => { now = s; tick(); }, elapsed); } finally { clearInterval(timer); clearTimeout(slow); if (!gaveUp) $('recording').hidden = true; busy(false); running = false; }
 }
 
 $('go').onclick = () => {
@@ -91,7 +98,7 @@ $('go').onclick = () => {
       const rows = [['Network', `${chain} (chain id ${s.chainId})`], ['Block', s.block], [chain === 'bsc-testnet' ? 'tBNB' : 'BNB', s.native], ...Object.entries(s.tokens), ['Address', s.address]];
       $('result').replaceChildren(...rows.flatMap(([k, v]) => [['dt', k], ['dd', v]].map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: String(text) }))));
       $('result').hidden = false;
-      show('status', 'ok', `Success in ${elapsed()}, through the mixnet.`);
+      show('status', 'ok', `Success in ${elapsed()}, through the mixnet, for ${who} on ${chain}.`);
     } catch (e) {
       log(`failed: ${e?.message ?? e}`);
       show('status', 'fail', `Failed after ${elapsed()}: ${reason(e)}. Nothing was sent in clear. Press the button again for new tunnels.`);
@@ -182,7 +189,11 @@ $('send').onclick = () => {
   });
 };
 
+let leaking = false;
 $('leak').onclick = async () => {
+  if (leaking || running) return;
+  leaking = true;
+  $('leak').disabled = true;
   const url = CHAINS[$('chain').value].endpoints[0];
   try {
     await fetch(url, { method: 'POST', body: '{}' });
@@ -191,7 +202,7 @@ $('leak').onclick = async () => {
   } catch {
     log(`blocked: the browser refused a direct request to ${url} (Content-Security-Policy)`);
     show('bypass', 'ok', `Blocked: the browser refused a direct request to ${new URL(url).host} (Content-Security-Policy).`);
-  }
+  } finally { leaking = false; if (!running) $('leak').disabled = false; }
 };
 
 // The same echo service asked twice: directly (a deliberate clearnet request, the only one
@@ -221,6 +232,16 @@ $('ip').onclick = () => run('source', async (step) => {
     show('source', 'fail', `IP comparison failed: ${reason(e)}. ${direct ? 'Press the button again for new tunnels.' : 'The direct request got no answer; no tunnel was used.'}`);
   }
 });
+
+// A result belongs to the inputs it was asked with. Changing them retires it instead of leaving
+// an answer on screen that looks like it is about the new network, address or transaction.
+const retireCheck = () => {
+  $('result').hidden = true;
+  if (['ok', 'fail'].includes($('status').dataset.state)) show('status', 'idle', 'The network or address changed, so the previous result no longer applies. Press "Check through mixnet" for the new one.');
+};
+$('addr').oninput = retireCheck;
+$('chain').onchange = () => { retireCheck(); $('bypass').hidden = true; };
+$('raw').oninput = () => { $('relay').hidden = true; };
 
 // The buttons start disabled in the HTML: a click before this script has loaded would do nothing.
 for (const b of document.querySelectorAll('button')) b.disabled = false;
