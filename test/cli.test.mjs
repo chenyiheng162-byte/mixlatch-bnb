@@ -57,3 +57,14 @@ test('a confirmed transaction exits cleanly', () => {
   assert.equal(status, 0);
   assert.equal(JSON.parse(stdout).success, true);
 });
+
+test('a mistyped address or poll interval is refused before a tunnel is opened', () => {
+  const cli = (args, extra = {}) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', env: { ...process.env, ...extra }, timeout: 30_000 });
+  const typo = cli(['status', 'bsc-testnet', '0x000000000000000000000000000000000000DeaD']);
+  assert.equal(typo.status, 2);
+  assert.match(typo.stderr, /checksum/);
+  const interval = cli(['watch', 'bsc-testnet', '0x000000000000000000000000000000000000dEaD'], { MIXLATCH_POLL_MS: '30s' });
+  assert.equal(interval.status, 2);
+  assert.match(interval.stderr, /MIXLATCH_POLL_MS/);
+  assert.doesNotMatch(typo.stderr + interval.stderr, /opening mixnet tunnel/);
+});

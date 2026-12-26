@@ -19,6 +19,16 @@ const abi = parseAbi([
   'function balanceOf(address a) view returns (uint256)',
 ]);
 
+// An address as a person typed it. getAddress alone takes any mix of capitals, but mixed case is an
+// EIP-55 checksum: if it does not match, a character was mistyped and another wallet would be read.
+export function readAddress(input) {
+  const text = String(input).trim();
+  const who = getAddress(text);
+  const hex = text.slice(2);
+  if (hex !== hex.toLowerCase() && hex !== hex.toUpperCase() && text !== who) throw new Error('the capital letters do not match the address checksum');
+  return who;
+}
+
 export async function walletStatus(rpc, chainName, address) {
   const chain = CHAINS[chainName];
   if (!chain) throw new Error(`unknown chain ${chainName}`);

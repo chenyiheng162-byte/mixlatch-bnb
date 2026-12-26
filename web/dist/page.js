@@ -5761,6 +5761,109 @@ var init_secp256k1 = __esm({
   }
 });
 
+// src/transport.mjs
+var MixRouteError = class extends Error {
+  constructor(message, attempts) {
+    super(message);
+    this.name = "MixRouteError";
+    this.attempts = attempts;
+  }
+};
+var ALLOWED_METHODS = /* @__PURE__ */ new Set([
+  "eth_blockNumber",
+  "eth_chainId",
+  "eth_gasPrice",
+  "eth_maxPriorityFeePerGas",
+  "eth_feeHistory",
+  "eth_getBalance",
+  "eth_getTransactionCount",
+  "eth_call",
+  "eth_getCode",
+  "eth_getStorageAt",
+  "eth_estimateGas",
+  "eth_getLogs",
+  "eth_getTransactionByHash",
+  "eth_getTransactionReceipt",
+  "eth_getBlockByNumber",
+  "eth_getBlockByHash",
+  "eth_sendRawTransaction",
+  "net_version",
+  "web3_clientVersion",
+  "pm_isSponsorable"
+  // asks a BNB Chain gas sponsor whether it would pay; changes nothing
+]);
+function createMixRpc({ endpoints, fetch: fetch2, attempts = 4, timeoutMs = 6e4, retrySilent = true, onAttempt }) {
+  if (typeof fetch2 !== "function") throw new TypeError("createMixRpc: pass the mixnet fetch explicitly");
+  if (!endpoints?.length) throw new TypeError("createMixRpc: no endpoints");
+  for (const e of endpoints) {
+    if (new URL(e).protocol !== "https:") throw new TypeError(`createMixRpc: ${e} is not https`);
+  }
+  let next = 0;
+  let id = 0;
+  const rotate = (from) => {
+    if (endpoints[next % endpoints.length] === from) next++;
+  };
+  async function request({ method, params = [] }) {
+    if (!ALLOWED_METHODS.has(method)) throw Object.assign(new MixRouteError(`method not allowed: ${method}`, []), { code: -32601 });
+    const log2 = [];
+    for (let i = 0; i < attempts; i++) {
+      const url = endpoints[next % endpoints.length];
+      const started = Date.now();
+      let body;
+      let replied = false;
+      try {
+        body = await withTimeout((async () => {
+          const res = await fetch2(url, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params })
+          });
+          if (res.ok) return res.json().then((reply) => {
+            replied = true;
+            return reply;
+          });
+          replied = true;
+          throw new Error(`HTTP ${res.status}`);
+        })(), timeoutMs);
+        if (!body || body.result === void 0 && !body.error) throw new Error("not a JSON-RPC reply");
+      } catch (err) {
+        const entry = { url, ok: false, ms: Date.now() - started, error: String(err?.message ?? err) };
+        log2.push(entry);
+        onAttempt?.({ method, ...entry });
+        rotate(url);
+        if (!replied && !retrySilent) break;
+        continue;
+      }
+      if (body.error?.code === -32005 && i < Math.min(attempts, endpoints.length) - 1) {
+        const entry = { url, ok: false, ms: Date.now() - started, error: String(body.error.message) };
+        log2.push(entry);
+        onAttempt?.({ method, ...entry });
+        rotate(url);
+        continue;
+      }
+      onAttempt?.({ method, url, ok: true, ms: Date.now() - started });
+      if (body.error) {
+        const e = new Error(body.error.message ?? "RPC error");
+        e.code = body.error.code;
+        e.data = body.error.data;
+        throw e;
+      }
+      return body.result;
+    }
+    throw new MixRouteError(`${method}: ${log2.length} mixnet attempt${log2.length === 1 ? "" : "s"} failed; nothing was sent in clear`, log2);
+  }
+  return { request };
+}
+function withTimeout(promise, ms, message = "timeout") {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
 // node_modules/viem/_esm/index.js
 init_exports();
 
@@ -7644,109 +7747,6 @@ init_toBytes();
 init_toHex();
 init_keccak256();
 
-// src/transport.mjs
-var MixRouteError = class extends Error {
-  constructor(message, attempts) {
-    super(message);
-    this.name = "MixRouteError";
-    this.attempts = attempts;
-  }
-};
-var ALLOWED_METHODS = /* @__PURE__ */ new Set([
-  "eth_blockNumber",
-  "eth_chainId",
-  "eth_gasPrice",
-  "eth_maxPriorityFeePerGas",
-  "eth_feeHistory",
-  "eth_getBalance",
-  "eth_getTransactionCount",
-  "eth_call",
-  "eth_getCode",
-  "eth_getStorageAt",
-  "eth_estimateGas",
-  "eth_getLogs",
-  "eth_getTransactionByHash",
-  "eth_getTransactionReceipt",
-  "eth_getBlockByNumber",
-  "eth_getBlockByHash",
-  "eth_sendRawTransaction",
-  "net_version",
-  "web3_clientVersion",
-  "pm_isSponsorable"
-  // asks a BNB Chain gas sponsor whether it would pay; changes nothing
-]);
-function createMixRpc({ endpoints, fetch: fetch2, attempts = 4, timeoutMs = 6e4, retrySilent = true, onAttempt }) {
-  if (typeof fetch2 !== "function") throw new TypeError("createMixRpc: pass the mixnet fetch explicitly");
-  if (!endpoints?.length) throw new TypeError("createMixRpc: no endpoints");
-  for (const e of endpoints) {
-    if (new URL(e).protocol !== "https:") throw new TypeError(`createMixRpc: ${e} is not https`);
-  }
-  let next = 0;
-  let id = 0;
-  const rotate = (from) => {
-    if (endpoints[next % endpoints.length] === from) next++;
-  };
-  async function request({ method, params = [] }) {
-    if (!ALLOWED_METHODS.has(method)) throw Object.assign(new MixRouteError(`method not allowed: ${method}`, []), { code: -32601 });
-    const log2 = [];
-    for (let i = 0; i < attempts; i++) {
-      const url = endpoints[next % endpoints.length];
-      const started = Date.now();
-      let body;
-      let replied = false;
-      try {
-        body = await withTimeout((async () => {
-          const res = await fetch2(url, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params })
-          });
-          if (res.ok) return res.json().then((reply) => {
-            replied = true;
-            return reply;
-          });
-          replied = true;
-          throw new Error(`HTTP ${res.status}`);
-        })(), timeoutMs);
-        if (!body || body.result === void 0 && !body.error) throw new Error("not a JSON-RPC reply");
-      } catch (err) {
-        const entry = { url, ok: false, ms: Date.now() - started, error: String(err?.message ?? err) };
-        log2.push(entry);
-        onAttempt?.({ method, ...entry });
-        rotate(url);
-        if (!replied && !retrySilent) break;
-        continue;
-      }
-      if (body.error?.code === -32005 && i < Math.min(attempts, endpoints.length) - 1) {
-        const entry = { url, ok: false, ms: Date.now() - started, error: String(body.error.message) };
-        log2.push(entry);
-        onAttempt?.({ method, ...entry });
-        rotate(url);
-        continue;
-      }
-      onAttempt?.({ method, url, ok: true, ms: Date.now() - started });
-      if (body.error) {
-        const e = new Error(body.error.message ?? "RPC error");
-        e.code = body.error.code;
-        e.data = body.error.data;
-        throw e;
-      }
-      return body.result;
-    }
-    throw new MixRouteError(`${method}: ${log2.length} mixnet attempt${log2.length === 1 ? "" : "s"} failed; nothing was sent in clear`, log2);
-  }
-  return { request };
-}
-function withTimeout(promise, ms, message = "timeout") {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(message)), ms);
-    })
-  ]).finally(() => clearTimeout(timer));
-}
-
 // src/bnb.mjs
 var MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
 var CHAINS = {
@@ -7765,6 +7765,13 @@ var abi = parseAbi([
   "function getChainId() view returns (uint256)",
   "function balanceOf(address a) view returns (uint256)"
 ]);
+function readAddress(input) {
+  const text = String(input).trim();
+  const who = getAddress(text);
+  const hex = text.slice(2);
+  if (hex !== hex.toLowerCase() && hex !== hex.toUpperCase() && text !== who) throw new Error("the capital letters do not match the address checksum");
+  return who;
+}
 async function walletStatus(rpc, chainName, address) {
   const chain = CHAINS[chainName];
   if (!chain) throw new Error(`unknown chain ${chainName}`);
@@ -8217,9 +8224,9 @@ $("go").onclick = () => {
   $("result").hidden = true;
   let who;
   try {
-    who = getAddress($("addr").value.trim());
-  } catch {
-    return show("status", "fail", "That is not a valid address. Nothing was sent.");
+    who = readAddress($("addr").value);
+  } catch (e) {
+    return show("status", "fail", /checksum/.test(e.message) ? "Check that address for a typo: its capital letters do not match its checksum. Nothing was sent." : "That is not a valid address. Nothing was sent.");
   }
   return run("status", async (step, elapsed) => {
     try {

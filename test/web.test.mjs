@@ -338,3 +338,10 @@ test('the recorded numbers on the page are the ones in the routing report', asyn
   assert.ok(report.includes(`| BSC testnet eth_call (wallet status) | bsc-testnet-dataseed.bnbchain.org | ${direct} | ${mixed} |`));
   assert.ok(report.includes(shown.match(/tx\/(0x[0-9a-f]{64})/)[1]));
 });
+
+test('an address whose capitals do not match its checksum is not looked up', async () => {
+  const v = await visit({ tunnels: [mines], fields: { addr: '0x000000000000000000000000000000000000DeaD' }, press: 'go', alone: true });
+  assert.equal(v.state, 'fail');
+  assert.match(v.text, /checksum/);
+  assert.equal(v.opened, 0);
+});

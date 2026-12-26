@@ -1,6 +1,5 @@
-import { getAddress } from 'viem';
 import { createMixRpc, MixRouteError, withTimeout } from '../src/transport.mjs';
-import { CHAINS, broadcast, checkTestnetTx, waitForReceipt, walletStatus } from '../src/bnb.mjs';
+import { CHAINS, broadcast, checkTestnetTx, readAddress, waitForReceipt, walletStatus } from '../src/bnb.mjs';
 import { SPONSOR, agentUri, isSponsored, mintedAgent, signRegistration } from '../src/agent.mjs';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { LANES, race, sweep } from './race.mjs';
@@ -88,8 +87,8 @@ $('go').onclick = () => {
   const chain = $('chain').value;
   $('result').hidden = true;
   let who;
-  try { who = getAddress($('addr').value.trim()); }
-  catch { return show('status', 'fail', 'That is not a valid address. Nothing was sent.'); }
+  try { who = readAddress($('addr').value); }
+  catch (e) { return show('status', 'fail', /checksum/.test(e.message) ? 'Check that address for a typo: its capital letters do not match its checksum. Nothing was sent.' : 'That is not a valid address. Nothing was sent.'); }
 
   return run('status', async (step, elapsed) => {
     try {
