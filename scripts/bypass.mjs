@@ -101,14 +101,38 @@ export async function runBypass({ host = '127.0.0.1', dir = tmpdir(), columns = 
   return rows;
 }
 
+// What one row proves. If the attempt never reached the listener even without the guard, the
+// environment stopped it (a sandbox that blocks UDP, say), so the guarded run proves nothing
+// either way: that row is inconclusive, not "stopped".
+export function verdict(row) {
+  if (!row.noGuard) return 'inconclusive';
+  return row.guard ? 'reached' : 'stopped';
+}
+
+// Rows split by what they prove, against the documented gaps. Conclusions about the guard are
+// drawn only from rows whose control reached the listener.
+export function judgeRows(rows, knownGaps) {
+  const inconclusive = rows.filter((r) => verdict(r) === 'inconclusive').map((r) => r.name);
+  const conclusive = rows.filter((r) => verdict(r) !== 'inconclusive');
+  const failures = [
+    ...conclusive.filter((r) => r.guard && !knownGaps.includes(r.name)).map((r) => `${r.name}: reached with the guard, and is not a documented gap`),
+    ...conclusive.filter((r) => !r.guard && knownGaps.includes(r.name)).map((r) => `${r.name}: documented as getting past the guard, but was stopped`),
+  ];
+  return { inconclusive, failures };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [name, guarded, ports] = process.argv.slice(2);
   if (name && name !== '--write') await probe(name, guarded === 'true', JSON.parse(ports));
   else {
     const rows = await runBypass();
-    const word = (x) => (x ? 'reached' : 'stopped');
     console.log('| Attempt | No guard | Guard armed |\n|---|---|---|');
-    for (const r of rows) console.log(`| ${r.name} | ${word(r.noGuard)} | ${word(r.guard)} |`);
+    for (const r of rows) {
+      const v = verdict(r);
+      console.log(`| ${r.name} | ${r.noGuard ? 'reached' : 'did not reach'} | ${v === 'inconclusive' ? 'inconclusive (control did not reach)' : v} |`);
+    }
+    const inconclusive = rows.filter((r) => verdict(r) === 'inconclusive').map((r) => r.name);
+    if (inconclusive.length) console.log(`\nInconclusive in this environment (the control attempt never reached the listener, so the guard is neither credited nor blamed): ${inconclusive.join(', ')}.`);
     if (name) writeFileSync('docs/bypass.json', JSON.stringify({ at: new Date().toISOString(), node: process.version, platform: process.platform, rows }, null, 2));
   }
 }

@@ -23,6 +23,9 @@ input,select,textarea{display:block;width:100%;box-sizing:border-box;margin-top:
 .buttons{display:flex;flex-wrap:wrap;gap:.5rem}
 button{flex:1 1 14rem;font:inherit;padding:.65rem;border-radius:6px;border:1px solid #16181d;background:#fff;color:#16181d;cursor:pointer}
 #go{background:#16181d;color:#fff}
+#agent{border-style:dashed;background:#fff9e8}
+#recording{border-left-color:#b98300;background:#fff9e8}
+#recording a{font-weight:700}
 button:disabled{opacity:.45;cursor:wait}
 .box{margin-top:.75rem;padding:.65rem .8rem;border:1px solid #d5d8df;border-left-width:5px;border-radius:6px;overflow-wrap:anywhere}
 .box[data-state=busy]{border-left-color:#b98300;background:#fff9e8}
@@ -31,7 +34,7 @@ button:disabled{opacity:.45;cursor:wait}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem .9rem;margin:.75rem 0}
 dt{color:#5b6070}
 dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-video{display:block;width:100%;aspect-ratio:16/10;margin-top:.5rem;background:#f4f5f7}
+video{display:block;width:100%;aspect-ratio:16/11.5;margin-top:.5rem;background:#111}
 video[hidden]{display:none}
 summary{cursor:pointer;margin-top:1.25rem}
 pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word-break:break-all;font-size:.8rem}
@@ -41,17 +44,14 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <body>
 <h1>Mixlatch</h1>
 <p>Check a BNB Chain wallet without showing the RPC provider your IP address. The request leaves through the Nym mixnet. If the mixnet fails, the request fails: there is no clearnet fallback.</p>
+<p><b>Only your network address is hidden.</b> The address you ask about, and any transaction, are still visible to the RPC node and on chain.</p>
 <p><a href="pitch.mp4" target="_blank">Recorded run (80 s, silent)</a> · <a href="https://github.com/chenyiheng162-byte/mixlatch-bnb/blob/main/docs/JUDGES.md" rel="noreferrer">For judges</a> · <a href="https://github.com/chenyiheng162-byte/mixlatch-bnb" rel="noreferrer">Source code</a></p>
-<ul class="muted">
-<li><b>Try a clearnet bypass</b> answers at once: the browser refuses a direct request.</li>
-<li><b>Check through mixnet</b> opens a mixnet tunnel first, or uses the one still open. If there is no answer after 20 seconds, a second tunnel starts next to it, then a third, and the first answer counts. A tunnel that fails is replaced, up to six new ones for a check. Allow a few minutes: some exits fail, and sometimes all of them do.</li>
-<li><b>Register a test agent</b> sends a real BSC testnet transaction. No wallet and no test coins: this page makes a throwaway key, signs an ERC-8004 agent registration, and the MegaFuel sponsor pays the gas. The transaction, the sponsor check and the receipt all go through the mixnet.</li>
-<li><b>Compare source IP</b> sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
-</ul>
 
 <label>Network <select id="chain"><option value="bsc-testnet">BSC testnet</option><option value="bsc">BSC mainnet (read only)</option><option value="opbnb">opBNB (read only)</option></select></label>
 <label>Wallet address <input id="addr" value="0x000000000000000000000000000000000000dEaD" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
+<p class="muted">The prefilled 0x…dEaD is a public burn address that nobody is known to hold the key to. Replace it with any address to check that one instead.</p>
 <div class="buttons"><button id="go" type="button" disabled>Check through mixnet</button><button id="agent" type="button" disabled>Register a test agent</button><button id="leak" type="button" disabled>Try a clearnet bypass</button><button id="ip" type="button" disabled>Compare source IP</button></div>
+<p class="muted"><b>Register a test agent is the only one of these four that writes.</b> It makes a throwaway key in this page, signs with it, and sends a real BSC testnet transaction; the MegaFuel sponsor pays the gas, so no wallet or coins are needed. The agent is public on chain and cannot be undone or removed. The other three buttons only read.</p>
 
 <div id="status" class="box" role="status" data-state="idle">Loading the demo script. The buttons turn on when it is ready. If they do not, reload the page.</div>
 <div id="recording" class="box" hidden>
@@ -62,6 +62,14 @@ pre{background:#f4f5f7;padding:.7rem;border-radius:6px;white-space:pre-wrap;word
 <div id="registration" class="box" role="status" hidden></div>
 <div id="bypass" class="box" role="status" hidden></div>
 <div id="source" class="box" role="status" hidden></div>
+
+<h2>What each button does</h2>
+<ul class="muted">
+<li><b>Check through mixnet</b> opens a mixnet tunnel first, or uses the one still open. If there is no answer after 20 seconds, a second tunnel starts next to it, then a third, and the first answer counts. A tunnel that fails is replaced, up to six new ones for a check. Allow a few minutes: some exits fail, and sometimes all of them do. The first check also downloads the tunnel script (about 18 MB), which the page prefetches.</li>
+<li><b>Register a test agent</b> sends a real BSC testnet transaction. No wallet and no test coins: this page makes a throwaway key, signs an ERC-8004 agent registration, and the MegaFuel sponsor pays the gas. The transaction, the sponsor check and the receipt all go through the mixnet. The agent is public on chain and cannot be undone or removed.</li>
+<li><b>Try a clearnet bypass</b> answers at once: the browser refuses a direct request.</li>
+<li><b>Compare source IP</b> sends one direct request to api.ipify.org on purpose, so that service sees your IP.</li>
+</ul>
 
 <h2>While you wait: what we measured (recorded, not live)</h2>
 <p class="muted">23 and 24 December 2026. The first row is this page. The next three come from the Node client on one machine.</p>

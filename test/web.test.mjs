@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
-import { encodeEventTopics, keccak256, parseAbi, recoverTransactionAddress } from 'viem';
+import { encodeAbiParameters, encodeEventTopics, keccak256, parseAbi, parseAbiParameters, recoverTransactionAddress } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { REGISTRY } from '../src/agent.mjs';
 
@@ -18,9 +18,14 @@ const answer = (body) => (body instanceof Response ? body : new Response(JSON.st
 // not open, 'hangs' = it never says, else (method) => reply body or a throw.
 // The 20 s before another tunnel joins pass in 5 ms, unless `alone` keeps them out of reach.
 // quick: the page's limits of a minute or more pass in 20 ms
-async function visit({ tunnels, fields = {}, press, failure = 'operation timed out', quick = false, online = true, alone = false, again }) {
-  const seen = { opened: 0, most: 0, frames: new Set(), sent: [], asked: [] };
-  const make = () => ({ dataset: {}, value: '', textContent: '', kids: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, after(n) { n.under = this; }, remove() { seen.frames.delete(this); } });
+async function visit({ tunnels, fields = {}, press, failure = 'operation timed out', quick = false, online = true, alone = false, again, twice = false, change }) {
+  const seen = { opened: 0, most: 0, frames: new Set(), sent: [], asked: [], fetches: 0 };
+  const make = () => {
+    const el = { dataset: {}, value: '', kids: [], texts: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, after(n) { n.under = this; }, remove() { seen.frames.delete(this); } };
+    let text = '';
+    Object.defineProperty(el, 'textContent', { get: () => text, set: (v) => { text = v; el.texts.push(v); } });
+    return el;
+  };
   const el = Object.fromEntries(['go', 'agent', 'leak', 'ip', 'send', 'registration', 'status', 'result', 'bypass', 'source', 'relay', 'raw', 'chain', 'addr', 'log', 'recording', 'recording-note', 'player'].map((id) => [id, make()]));
   el.chain.value = 'bsc-testnet';
   const body = { append(frame) {
@@ -43,16 +48,20 @@ async function visit({ tunnels, fields = {}, press, failure = 'operation timed o
   } };
   const document = { body, getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.agent, el.leak, el.ip, el.send] };
   new Function('document', 'navigator', 'indexedDB', 'fetch', 'setTimeout', 'setInterval', script)(
-    document, { onLine: online }, {}, async () => answer({ ip: '192.0.2.1' }), quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : (f, ms) => setTimeout(f, ms === 30_000 ? 5 : ms), // 30 s: the note that points to the recording
+    document, { onLine: online }, {}, async () => { seen.fetches++; await new Promise((r) => setTimeout(r, 30)); return answer({ ip: '192.0.2.1' }); }, quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : (f, ms) => setTimeout(f, ms === 30_000 ? 5 : ms), // 30 s: the note that points to the recording
     (f, ms) => setInterval(f, ms === 20_000 && !alone ? 5 : ms));
   Object.entries(fields).forEach(([id, value]) => { el[id].value = value; });
   el[press].onclick();
-  const box = { send: 'relay', go: 'status', ip: 'source', agent: 'registration' }[press];
+  const disabledAtStart = Object.fromEntries(['go', 'agent', 'leak', 'ip', 'send', 'chain', 'addr', 'raw'].map((id) => [id, el[id].disabled]));
+  if (twice) el[press].onclick(); // a second press while the first is still running
+  const box = { send: 'relay', go: 'status', ip: 'source', agent: 'registration', leak: 'bypass' }[press];
   const settled = async () => { for (let i = 0; i < 500 && !['ok', 'fail'].includes(el[box].dataset.state); i++) await new Promise((r) => setTimeout(r, 10)); };
   await settled();
   if (again) { again(); el[press].onclick(); await settled(); }
+  if (change) { change(el); await new Promise((r) => setTimeout(r, 5)); }
   await new Promise((r) => setTimeout(r, 5));
-  return { ...seen, left: seen.frames.size, state: el[box].dataset.state, text: el[box].textContent, links: el[box].kids, log: el.log.textContent, raw: el.raw.value, disabled: el.send.disabled,
+  return { ...seen, left: seen.frames.size, state: el[box].dataset.state, text: el[box].textContent, texts: el[box].texts, links: el[box].kids, log: el.log.textContent, raw: el.raw.value, disabled: el.send.disabled,
+    disabledAtStart, resultHidden: el.result.hidden, relayHidden: el.relay.hidden, bypassHidden: el.bypass.hidden, statusText: el.status.textContent,
     recording: { hidden: el.recording.hidden, note: el['recording-note'].textContent, video: el.player.src, under: el.recording.under === el[box] } };
 }
 const after = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
@@ -66,6 +75,15 @@ test('a tunnel that answers in time stays the only one', async () => {
   assert.equal(v.state, 'ok', v.log);
   assert.equal(v.opened, 1);
   assert.deepEqual(v.sent, [raw]);
+});
+
+test('while waiting, the page says how many tunnels have started, the limit, and the time elapsed', async () => {
+  const slow = (method) => after(200, mines(method));
+  const v = await visit({ tunnels: [slow, 'hangs', mines], fields: { raw }, press: 'send' });
+  assert.equal(v.state, 'ok', v.log);
+  assert.ok(v.texts.some((t) => /1 of up to 6 new tunnels started, 1 still trying/.test(t)), v.texts.join(' | '));
+  assert.ok(v.texts.some((t) => /gives up after 6; that can take a few minutes/.test(t)));
+  assert.ok(v.texts.some((t) => /\d+ s elapsed/.test(t)));
 });
 
 test('slow tunnels are joined by up to two more, the first answer is used and the others are closed', async () => {
@@ -264,6 +282,31 @@ test('when no tunnel gives an answer the visitor gets a plain reason and the rec
   assert.equal(slow.recording.hidden, true);
   const refused = await visit({ tunnels: [refuses('insufficient funds')], fields: { raw }, press: 'send' });
   assert.equal(refused.recording.hidden, true, 'a refusal by the node is not a tunnel problem');
+});
+
+test('changing the address or the transaction retires the result that belonged to the old one', async () => {
+  const word = (v) => encodeAbiParameters(parseAbiParameters('uint256'), [v]);
+  const agg = encodeAbiParameters(parseAbiParameters('(bool,bytes)[]'), [[[true, word(97n)], [true, word(16n)], [true, word(0n)]]]);
+  const wallet = (method) => (method === 'eth_call' ? { result: agg } : mines(method));
+  const check = await visit({ tunnels: [wallet], fields: { addr: account.address }, press: 'go', alone: true,
+    change: (el) => { el.addr.value = account.address; el.addr.oninput(); } });
+  assert.ok(check.texts.some((t) => /Success in .* for 0x[0-9a-fA-F]{40} on bsc-testnet/.test(t)), check.texts.join(' | '));
+  assert.equal(check.resultHidden, true, 'the old balances are gone');
+  assert.match(check.statusText, /previous result no longer applies/);
+  const relay = await visit({ tunnels: [mines], fields: { raw }, press: 'send', alone: true,
+    change: (el) => { el.raw.value = '0x00'; el.raw.oninput(); } });
+  assert.equal(relay.relayHidden, true, 'the old receipt is gone');
+});
+
+test('a second press while one action runs starts nothing, and the inputs are locked meanwhile', async () => {
+  const slow = (method) => after(200, mines(method));
+  const v = await visit({ tunnels: [slow, mines], fields: { raw }, press: 'send', alone: true, twice: true });
+  assert.equal(v.state, 'ok', v.log);
+  assert.equal(v.opened, 1, 'no second race');
+  assert.deepEqual(v.sent, [raw]);
+  assert.deepEqual(Object.values(v.disabledAtStart), [true, true, true, true, true, true, true, true]);
+  const leak = await visit({ tunnels: [mines], press: 'leak', twice: true });
+  assert.equal(leak.fetches, 1, 'the bypass try is not doubled either');
 });
 
 test('the page and the tunnel frame allow no RPC host, and no more than the single page did', async () => {
