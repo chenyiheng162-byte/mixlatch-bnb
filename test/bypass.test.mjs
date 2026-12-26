@@ -10,7 +10,9 @@ test('every bypass attempt works without the guard, and only the documented ones
   const { inconclusive, failures } = judgeRows(rows, KNOWN_GAPS);
   // A control attempt that never reached the listener (UDP in a sandbox that blocks it, say)
   // says nothing about the guard: it is reported, not counted as stopped and not a failure.
+  // CI runners block nothing, so there every control attempt has to reach the listener.
   if (inconclusive.length) t.diagnostic(`inconclusive in this environment, control never reached the listener: ${inconclusive.join(', ')}`);
+  if (process.env.CI) assert.deepEqual(inconclusive, [], 'control group: attempt never reached the listener');
   assert.deepEqual(failures, []);
 });
 
