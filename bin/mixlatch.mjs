@@ -20,6 +20,15 @@ const socketPath = cmd === 'serve' && arg?.includes('/') ? arg : undefined;
 const port = Number(arg ?? 8545);
 if (cmd === 'serve' && !socketPath && !(Number.isInteger(port) && port > 0 && port < 65536)) usage();
 
+// Refused before a tunnel is opened, so a typo (or a pasted key) does not cost a minute and end
+// in "it may still have been sent".
+if (cmd === 'broadcast' && !/^0x([0-9a-fA-F]{2}){60,}$/.test(arg)) {
+  console.error('[mixlatch] not a signed raw transaction; nothing was sent');
+  process.exit(2);
+}
+// a worker's way of saying "it is in a block and it failed", which the parent reports as exit code 1
+const REVERTED = 3;
+
 const say = (s) => console.error(`[mixlatch] ${cmd === 'watch' ? `${new Date().toISOString()} ` : ''}${s}`);
 
 // Every command but `serve` runs in a child process, so that a dead tunnel can be replaced
@@ -32,6 +41,7 @@ if (cmd !== 'serve' && !worker) {
     maxRuns: cmd === 'watch' ? Infinity : Number(process.env.MIXLATCH_TUNNELS) || 3,
     onRestart: (ms) => say(`rebuilding the tunnel in ${ms / 1000} s; nothing is sent meanwhile`),
   });
+  if (cmd === 'broadcast' && code === REVERTED) process.exit(1);
   if (code && cmd === 'broadcast') say('not confirmed; it may still have been sent. It is safe to run the same command again.');
   process.exit(code);
 }
@@ -71,7 +81,7 @@ try {
     say(`accepted ${hash} after ${sendMs} ms, waiting for a block`);
     const receipt = await waitForReceipt(rpc, hash);
     console.log(JSON.stringify({ chain, ...receipt, sendMs, confirmedMs: Date.now() - started }));
-    if (!receipt.success) throw new Error('transaction reverted');
+    if (!receipt.success) { say('transaction reverted: it is in a block and failed, so sending it again will not help'); process.exit(REVERTED); }
   } else {
     let last;
     let polls = 0;

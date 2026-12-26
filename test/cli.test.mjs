@@ -1,0 +1,59 @@
+// The command line as a user runs it. The mixnet is replaced by a stand-in node in the same
+// process, through a module hook, so nothing here touches the network.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const bin = fileURLToPath(new URL('../bin/mixlatch.mjs', import.meta.url));
+const viem = import.meta.resolve('viem');
+
+// `status` is the receipt status the stand-in node reports for any transaction
+function broadcast(rawTx, status = '0x1') {
+  const dir = mkdtempSync(join(tmpdir(), 'mixlatch-cli-'));
+  const mixnet = `import { keccak256 } from ${JSON.stringify(viem)};
+export async function openMixnet() {
+  console.error('stand-in tunnel opened');
+  return { fetch: async (url, { body }) => {
+    const { method, params } = JSON.parse(body);
+    const result = method === 'eth_sendRawTransaction' ? keccak256(params[0]) : { blockNumber: '0x1', status: ${JSON.stringify(status)}, gasUsed: '0x5208' };
+    return { ok: true, json: async () => ({ result }) };
+  } };
+}`;
+  writeFileSync(join(dir, 'mixnet.mjs'), mixnet);
+  writeFileSync(join(dir, 'hooks.mjs'), `export const resolve = (specifier, context, next) => specifier.endsWith('/src/mixnet.mjs')
+  ? { url: ${JSON.stringify(pathToFileURL(join(dir, 'mixnet.mjs')).href)}, shortCircuit: true } : next(specifier, context);`);
+  writeFileSync(join(dir, 'register.mjs'), `import { register } from 'node:module'; register('./hooks.mjs', import.meta.url);`);
+  const env = { ...process.env };
+  delete env.MIXLATCH_WORKER;
+  const run = spawnSync(process.execPath, ['--import', pathToFileURL(join(dir, 'register.mjs')).href, bin, 'broadcast', 'bsc-testnet', rawTx], { encoding: 'utf8', env, timeout: 60_000 });
+  rmSync(dir, { recursive: true });
+  return run;
+}
+const RAW = `0x${'ab'.repeat(110)}`;
+
+test('broadcast refuses what is not a transaction before it opens a tunnel', () => {
+  for (const bad of ['0x1234', `0x${'11'.repeat(32)}`, 'hello']) {
+    const { status, stderr } = broadcast(bad);
+    assert.equal(status, 2);
+    assert.match(stderr, /nothing was sent/);
+    assert.doesNotMatch(stderr, /tunnel|may still have been sent/);
+  }
+});
+
+test('a reverted transaction is reported as reverted, not as possibly unsent', () => {
+  const { status, stderr } = broadcast(RAW, '0x0');
+  assert.equal(status, 1);
+  assert.match(stderr, /stand-in tunnel opened/);
+  assert.match(stderr, /transaction reverted/);
+  assert.doesNotMatch(stderr, /may still have been sent|safe to run/);
+});
+
+test('a confirmed transaction exits cleanly', () => {
+  const { status, stdout } = broadcast(RAW);
+  assert.equal(status, 0);
+  assert.equal(JSON.parse(stdout).success, true);
+});
