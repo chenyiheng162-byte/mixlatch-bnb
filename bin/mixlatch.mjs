@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { getAddress } from 'viem';
 import { openMixnet } from '../src/mixnet.mjs';
 import { armGuard } from '../src/guard.mjs';
 import { createMixRpc } from '../src/transport.mjs';
 import { createRpcServer } from '../src/serve.mjs';
 import { watchLoop, inWorkers, EXIT_REBUILD } from '../src/watch.mjs';
-import { CHAINS, walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs';
+import { CHAINS, readAddress, walletStatus, broadcast, waitForReceipt } from '../src/bnb.mjs';
 
 const [cmd, chain = 'bsc-testnet', arg] = process.argv.slice(2);
 const usage = () => {
@@ -15,10 +14,25 @@ const usage = () => {
   process.exit(2);
 };
 if (!['status', 'watch', 'broadcast', 'serve'].includes(cmd) || !Object.hasOwn(CHAINS, chain) || (!arg && cmd !== 'serve')) usage();
-if (cmd === 'status' || cmd === 'watch') { try { getAddress(arg); } catch { usage(); } }
+if (cmd === 'status' || cmd === 'watch') { try { readAddress(arg); } catch (e) { if (/checksum/.test(e.message)) console.error(`[mixlatch] ${e.message}; check it for a typo`); usage(); } }
+// "30s" would read as NaN, and a timer given NaN fires at once: the node would be polled without pause.
+const pollMs = Number(process.env.MIXLATCH_POLL_MS || 30_000);
+if (cmd === 'watch' && !(pollMs >= 1 && pollMs <= 86_400_000)) {
+  console.error('[mixlatch] MIXLATCH_POLL_MS is a number of milliseconds, for example 30000');
+  process.exit(2);
+}
 const socketPath = cmd === 'serve' && arg?.includes('/') ? arg : undefined;
 const port = Number(arg ?? 8545);
 if (cmd === 'serve' && !socketPath && !(Number.isInteger(port) && port > 0 && port < 65536)) usage();
+
+// Refused before a tunnel is opened, so a typo (or a pasted key) does not cost a minute and end
+// in "it may still have been sent".
+if (cmd === 'broadcast' && !/^0x([0-9a-fA-F]{2}){60,}$/.test(arg)) {
+  console.error('[mixlatch] not a signed raw transaction; nothing was sent');
+  process.exit(2);
+}
+// a worker's way of saying "it is in a block and it failed", which the parent reports as exit code 1
+const REVERTED = 3;
 
 const say = (s) => console.error(`[mixlatch] ${cmd === 'watch' ? `${new Date().toISOString()} ` : ''}${s}`);
 
@@ -32,6 +46,7 @@ if (cmd !== 'serve' && !worker) {
     maxRuns: cmd === 'watch' ? Infinity : Number(process.env.MIXLATCH_TUNNELS) || 3,
     onRestart: (ms) => say(`rebuilding the tunnel in ${ms / 1000} s; nothing is sent meanwhile`),
   });
+  if (cmd === 'broadcast' && code === REVERTED) process.exit(1);
   if (code && cmd === 'broadcast') say('not confirmed; it may still have been sent. It is safe to run the same command again.');
   process.exit(code);
 }
@@ -71,7 +86,7 @@ try {
     say(`accepted ${hash} after ${sendMs} ms, waiting for a block`);
     const receipt = await waitForReceipt(rpc, hash);
     console.log(JSON.stringify({ chain, ...receipt, sendMs, confirmedMs: Date.now() - started }));
-    if (!receipt.success) throw new Error('transaction reverted');
+    if (!receipt.success) { say('transaction reverted: it is in a block and failed, so sending it again will not help'); process.exit(REVERTED); }
   } else {
     let last;
     let polls = 0;
@@ -89,7 +104,7 @@ try {
     if (cmd === 'status') await poll();
     else {
       const code = await watchLoop({
-        poll, pollMs: Number(process.env.MIXLATCH_POLL_MS ?? 30_000),
+        poll, pollMs,
         onError: (e, failures) => say(`poll ${polls}: failed (${failures} in a row): ${e.message}`),
       });
       process.exit(code);
