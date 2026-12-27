@@ -241,6 +241,8 @@ test('test agent: a send whose answer is lost never becomes a second agent', asy
   assert.equal(new Set(again.sent).size, 1, 'pressing again sent the same bytes');
   const gone = await visit({ tunnels: [minted(chain({ lose: 1 })), null, null, null, null, null], press: 'agent', alone: true });
   assert.match(gone.text, /^Not confirmed.*may still have been sent/);
+  assert.match(gone.text, /without reloading.*same transaction/i);
+  assert.match(gone.text, /after a reload.*new registration/i);
   const none = await visit({ tunnels: [null, null, null, null, null, null], press: 'agent' });
   assert.match(none.text, /Nothing was sent\./);
 });

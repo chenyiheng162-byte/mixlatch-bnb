@@ -144,7 +144,7 @@ $('agent').onclick = () => run('registration', async (step, elapsed) => {
   } catch (e) {
     log(`registration failed: ${e?.message ?? e}`);
     if (pending?.sent && (accepted || e instanceof MixRouteError)) {
-      show('registration', 'fail', `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent; pressing the button again sends the same transaction, not a second one. `);
+      show('registration', 'fail', `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent. Retry in this tab without reloading to resend the same transaction. After a reload, pressing again starts a new registration. `);
       explorerLink('registration', pending.hash);
     } else {
       pending = undefined;
