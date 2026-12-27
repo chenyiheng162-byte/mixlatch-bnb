@@ -7767,6 +7767,7 @@ var abi = parseAbi([
 ]);
 function readAddress(input) {
   const text = String(input).trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(text)) throw new Error("an address starts with 0x followed by 40 hex digits");
   const who = getAddress(text);
   const hex = text.slice(2);
   if (hex !== hex.toLowerCase() && hex !== hex.toUpperCase() && text !== who) throw new Error("the capital letters do not match the address checksum");
@@ -8277,7 +8278,7 @@ $("agent").onclick = () => run("registration", async (step, elapsed) => {
   } catch (e) {
     log(`registration failed: ${e?.message ?? e}`);
     if (pending?.sent && (accepted || e instanceof MixRouteError)) {
-      show("registration", "fail", `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent; pressing the button again sends the same transaction, not a second one. `);
+      show("registration", "fail", `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent. Retry in this tab without reloading to resend the same transaction. After a reload, pressing again starts a new registration. `);
       explorerLink("registration", pending.hash);
     } else {
       pending = void 0;
