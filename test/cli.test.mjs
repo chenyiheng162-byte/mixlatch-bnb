@@ -68,3 +68,13 @@ test('a mistyped address or poll interval is refused before a tunnel is opened',
   assert.match(interval.stderr, /MIXLATCH_POLL_MS/);
   assert.doesNotMatch(typo.stderr + interval.stderr, /opening mixnet tunnel/);
 });
+
+test('the signing example refuses a mistyped recipient before it reads a key or opens a tunnel', () => {
+  const example = fileURLToPath(new URL('../examples/sign-and-relay.mjs', import.meta.url));
+  const env = { ...process.env, MIXLATCH_KEY_FILE: join(tmpdir(), 'mixlatch-no-such-key') };
+  delete env.MIXLATCH_WORKER;
+  const run = spawnSync(process.execPath, [example, '--to', '0x000000000000000000000000000000000000DeaD'], { encoding: 'utf8', env, timeout: 30_000 });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /checksum/);
+  assert.doesNotMatch(run.stderr, /tunnel|testnet key/);
+});
