@@ -14,7 +14,11 @@ const usage = () => {
   process.exit(2);
 };
 if (!['status', 'watch', 'broadcast', 'serve'].includes(cmd) || !Object.hasOwn(CHAINS, chain) || (!arg && cmd !== 'serve')) usage();
-if (cmd === 'status' || cmd === 'watch') { try { readAddress(arg); } catch (e) { if (/checksum/.test(e.message)) console.error(`[mixlatch] ${e.message}; check it for a typo`); usage(); } }
+let address;
+if (cmd === 'status' || cmd === 'watch') {
+  try { address = readAddress(arg); }
+  catch (e) { console.error(`[mixlatch] ${e.message}; check it for a typo`); usage(); }
+}
 // "30s" would read as NaN, and a timer given NaN fires at once: the node would be polled without pause.
 const pollMs = Number(process.env.MIXLATCH_POLL_MS || 30_000);
 if (cmd === 'watch' && !(pollMs >= 1 && pollMs <= 86_400_000)) {
@@ -94,7 +98,7 @@ try {
     const poll = async () => {
       const n = ++polls;
       const started = Date.now();
-      const s = await walletStatus(rpc, chain, arg);
+      const s = await walletStatus(rpc, chain, address);
       good++;
       say(`poll ${n}: ok, block ${s.block} (${Date.now() - started} ms; ${good}/${n} polls ok, clearnet attempts blocked: ${guard.blocked.length})`);
       const holdings = JSON.stringify([s.native, s.tokens]);

@@ -345,3 +345,13 @@ test('an address whose capitals do not match its checksum is not looked up', asy
   assert.match(v.text, /checksum/);
   assert.equal(v.opened, 0);
 });
+
+test('empty and short addresses get a format error, not a checksum warning', async () => {
+  for (const addr of ['', '0x1234']) {
+    const v = await visit({ tunnels: [mines], fields: { addr }, press: 'go', alone: true });
+    assert.equal(v.state, 'fail');
+    assert.match(v.text, /not a valid address/);
+    assert.doesNotMatch(v.text, /checksum/);
+    assert.equal(v.opened, 0);
+  }
+});
