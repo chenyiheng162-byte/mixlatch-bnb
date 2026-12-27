@@ -1,6 +1,5 @@
-import { getAddress } from 'viem';
 import { createMixRpc, MixRouteError, withTimeout } from '../src/transport.mjs';
-import { CHAINS, broadcast, checkTestnetTx, waitForReceipt, walletStatus } from '../src/bnb.mjs';
+import { CHAINS, broadcast, checkTestnetTx, readAddress, waitForReceipt, walletStatus } from '../src/bnb.mjs';
 import { SPONSOR, agentUri, isSponsored, mintedAgent, signRegistration } from '../src/agent.mjs';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { LANES, race, sweep } from './race.mjs';
@@ -88,8 +87,8 @@ $('go').onclick = () => {
   const chain = $('chain').value;
   $('result').hidden = true;
   let who;
-  try { who = getAddress($('addr').value.trim()); }
-  catch { return show('status', 'fail', 'That is not a valid address. Nothing was sent.'); }
+  try { who = readAddress($('addr').value); }
+  catch (e) { return show('status', 'fail', /checksum/.test(e.message) ? 'Check that address for a typo: its capital letters do not match its checksum. Nothing was sent.' : 'That is not a valid address. Nothing was sent.'); }
 
   return run('status', async (step, elapsed) => {
     try {
@@ -145,7 +144,7 @@ $('agent').onclick = () => run('registration', async (step, elapsed) => {
   } catch (e) {
     log(`registration failed: ${e?.message ?? e}`);
     if (pending?.sent && (accepted || e instanceof MixRouteError)) {
-      show('registration', 'fail', `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent; pressing the button again sends the same transaction, not a second one. `);
+      show('registration', 'fail', `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent. Retry in this tab without reloading to resend the same transaction. After a reload, pressing again starts a new registration. `);
       explorerLink('registration', pending.hash);
     } else {
       pending = undefined;
