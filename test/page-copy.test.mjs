@@ -28,6 +28,11 @@ test('the prefilled burn address is explained', () => {
   assert.match(page, /0x…dEaD is a public burn address that nobody is known to hold the key to/);
 });
 
+test('the results grid stays hidden after the wallet or network changes', () => {
+  assert.match(page, /<dl id="result" hidden>/);
+  assert.ok(/dl\[hidden\]\s*\{\s*display:\s*none\b/.test(page), 'the grid must respect the hidden attribute');
+});
+
 test('registering is marked as the one write, with its consequences, next to the buttons', () => {
   const note = at('Register a test agent is the only one of these four that writes');
   assert.ok(at('id="agent"') < note && note < at('id="status"'), 'the warning sits with the buttons');

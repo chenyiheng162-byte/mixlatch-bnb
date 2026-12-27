@@ -12,13 +12,18 @@ const bin = fileURLToPath(new URL('../bin/mixlatch.mjs', import.meta.url));
 const viem = import.meta.resolve('viem');
 
 // `status` is the receipt status the stand-in node reports for any transaction
-function broadcast(rawTx, status = '0x1') {
+function runWithNode(command, arg, status = '0x1') {
   const dir = mkdtempSync(join(tmpdir(), 'mixlatch-cli-'));
-  const mixnet = `import { keccak256 } from ${JSON.stringify(viem)};
+  const mixnet = `import { encodeAbiParameters, parseAbiParameters, keccak256 } from ${JSON.stringify(viem)};
 export async function openMixnet() {
   console.error('stand-in tunnel opened');
   return { fetch: async (url, { body }) => {
     const { method, params } = JSON.parse(body);
+    if (method === 'eth_call') {
+      const word = (v) => encodeAbiParameters(parseAbiParameters('uint256'), [v]);
+      const result = encodeAbiParameters(parseAbiParameters('(bool,bytes)[]'), [[[true, word(97n)], [true, word(16n)], [true, word(0n)]]]);
+      return { ok: true, json: async () => ({ result }) };
+    }
     const result = method === 'eth_sendRawTransaction' ? keccak256(params[0]) : { blockNumber: '0x1', status: ${JSON.stringify(status)}, gasUsed: '0x5208' };
     return { ok: true, json: async () => ({ result }) };
   } };
@@ -29,11 +34,26 @@ export async function openMixnet() {
   writeFileSync(join(dir, 'register.mjs'), `import { register } from 'node:module'; register('./hooks.mjs', import.meta.url);`);
   const env = { ...process.env };
   delete env.MIXLATCH_WORKER;
-  const run = spawnSync(process.execPath, ['--import', pathToFileURL(join(dir, 'register.mjs')).href, bin, 'broadcast', 'bsc-testnet', rawTx], { encoding: 'utf8', env, timeout: 60_000 });
+  const run = spawnSync(process.execPath, ['--import', pathToFileURL(join(dir, 'register.mjs')).href, bin, command, 'bsc-testnet', arg], { encoding: 'utf8', env, timeout: 60_000 });
   rmSync(dir, { recursive: true });
   return run;
 }
+const broadcast = (rawTx, status) => runWithNode('broadcast', rawTx, status);
 const RAW = `0x${'ab'.repeat(110)}`;
+
+test('a short address gets a format hint, not a checksum warning', () => {
+  const { status, stderr } = runWithNode('status', '0x1234');
+  assert.equal(status, 2);
+  assert.doesNotMatch(stderr, /checksum|tunnel/);
+  assert.match(stderr, /40 hex/);
+});
+
+test('status looks up a pasted address without the surrounding spaces', () => {
+  const address = '0x000000000000000000000000000000000000dEaD';
+  const { status, stdout, stderr } = runWithNode('status', `  ${address}  `);
+  assert.equal(status, 0, stderr);
+  assert.equal(JSON.parse(stdout).address, address);
+});
 
 test('broadcast refuses what is not a transaction before it opens a tunnel', () => {
   for (const bad of ['0x1234', `0x${'11'.repeat(32)}`, 'hello']) {

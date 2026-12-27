@@ -23,6 +23,7 @@ const abi = parseAbi([
 // EIP-55 checksum: if it does not match, a character was mistyped and another wallet would be read.
 export function readAddress(input) {
   const text = String(input).trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(text)) throw new Error('an address starts with 0x followed by 40 hex digits');
   const who = getAddress(text);
   const hex = text.slice(2);
   if (hex !== hex.toLowerCase() && hex !== hex.toUpperCase() && text !== who) throw new Error('the capital letters do not match the address checksum');

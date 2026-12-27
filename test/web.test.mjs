@@ -241,6 +241,8 @@ test('test agent: a send whose answer is lost never becomes a second agent', asy
   assert.equal(new Set(again.sent).size, 1, 'pressing again sent the same bytes');
   const gone = await visit({ tunnels: [minted(chain({ lose: 1 })), null, null, null, null, null], press: 'agent', alone: true });
   assert.match(gone.text, /^Not confirmed.*may still have been sent/);
+  assert.match(gone.text, /without reloading.*same transaction/i);
+  assert.match(gone.text, /after a reload.*new registration/i);
   const none = await visit({ tunnels: [null, null, null, null, null, null], press: 'agent' });
   assert.match(none.text, /Nothing was sent\./);
 });
@@ -344,4 +346,14 @@ test('an address whose capitals do not match its checksum is not looked up', asy
   assert.equal(v.state, 'fail');
   assert.match(v.text, /checksum/);
   assert.equal(v.opened, 0);
+});
+
+test('empty and short addresses get a format error, not a checksum warning', async () => {
+  for (const addr of ['', '0x1234']) {
+    const v = await visit({ tunnels: [mines], fields: { addr }, press: 'go', alone: true });
+    assert.equal(v.state, 'fail');
+    assert.match(v.text, /not a valid address/);
+    assert.doesNotMatch(v.text, /checksum/);
+    assert.equal(v.opened, 0);
+  }
 });
