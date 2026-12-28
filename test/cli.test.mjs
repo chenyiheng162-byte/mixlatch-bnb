@@ -98,3 +98,23 @@ test('the signing example refuses a mistyped recipient before it reads a key or 
   assert.match(run.stderr, /checksum/);
   assert.doesNotMatch(run.stderr, /tunnel|testnet key/);
 });
+
+test('testnet-tx.mjs says in one line what is wrong, without a stack trace', () => {
+  const script = fileURLToPath(new URL('../scripts/testnet-tx.mjs', import.meta.url));
+  const home = mkdtempSync(join(tmpdir(), 'mixlatch-home-'));
+  const run = (arg, extra = {}) => spawnSync(process.execPath, [script, ...(arg ? [arg] : [])], { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, GAS_GWEI: '', ...extra }, timeout: 30_000 });
+  const refused = (r, message) => {
+    assert.equal(r.status, 2, r.stderr);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, message);
+    assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr);
+  };
+  refused(run(), /usage/);
+  refused(run('0'), /testnet-tx\.mjs new/); // signing before a key was made
+  const made = run('new');
+  assert.equal(made.status, 0, made.stderr);
+  assert.match(made.stdout, /^0x[0-9a-fA-F]{40}\n$/);
+  refused(run('0', { GAS_GWEI: '0,1' }), /GAS_GWEI/);
+  assert.match(run('0').stdout, /^0x[0-9a-f]+\n$/);
+  rmSync(home, { recursive: true });
+});
