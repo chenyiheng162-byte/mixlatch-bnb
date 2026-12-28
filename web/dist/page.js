@@ -8325,14 +8325,28 @@ $("leak").onclick = async () => {
   leaking = true;
   $("leak").disabled = true;
   const url = CHAINS[$("chain").value].endpoints[0];
+  const host = new URL(url).host;
+  let report;
+  const reported = new Promise((ok) => {
+    report = (e) => {
+      if (e.blockedURI.includes(host)) ok(true);
+    };
+  });
+  document.addEventListener("securitypolicyviolation", report);
   try {
     await fetch(url, { method: "POST", body: "{}" });
     log(`LEAK: a direct request to ${url} got through`);
-    show("bypass", "fail", `LEAK: a direct request to ${new URL(url).host} got through.`);
+    show("bypass", "fail", `LEAK: a direct request to ${host} got through.`);
   } catch {
-    log(`blocked: the browser refused a direct request to ${url} (Content-Security-Policy)`);
-    show("bypass", "ok", `Blocked: the browser refused a direct request to ${new URL(url).host} (Content-Security-Policy).`);
+    if (await Promise.race([reported, new Promise((ok) => setTimeout(() => ok(false), 1e3))])) {
+      log(`blocked: the browser refused a direct request to ${url} (Content-Security-Policy)`);
+      show("bypass", "ok", `Blocked: the browser refused a direct request to ${host} (Content-Security-Policy).`);
+    } else {
+      log(`inconclusive: a direct request to ${url} failed, but the browser did not report a Content-Security-Policy block`);
+      show("bypass", "fail", `Inconclusive: a direct request to ${host} failed, but this browser did not report that its Content-Security-Policy stopped it, so it may have left this computer.`);
+    }
   } finally {
+    document.removeEventListener("securitypolicyviolation", report);
     leaking = false;
     if (!running) $("leak").disabled = false;
   }

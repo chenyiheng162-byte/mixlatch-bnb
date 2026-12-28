@@ -18,7 +18,7 @@ const answer = (body) => (body instanceof Response ? body : new Response(JSON.st
 // not open, 'hangs' = it never says, else (method) => reply body or a throw.
 // The 20 s before another tunnel joins pass in 5 ms, unless `alone` keeps them out of reach.
 // quick: the page's limits of a minute or more pass in 20 ms
-async function visit({ tunnels, fields = {}, press, failure = 'operation timed out', quick = false, online = true, alone = false, again, twice = false, change }) {
+async function visit({ tunnels, fields = {}, press, failure = 'operation timed out', quick = false, online = true, alone = false, again, twice = false, change, csp = true }) {
   const seen = { opened: 0, most: 0, frames: new Set(), sent: [], asked: [], fetches: 0 };
   const make = () => {
     const el = { dataset: {}, value: '', kids: [], texts: [], append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, after(n) { n.under = this; }, remove() { seen.frames.delete(this); } };
@@ -46,9 +46,18 @@ async function visit({ tunnels, fields = {}, press, failure = 'operation timed o
     } };
     setImmediate(() => frame.onload());
   } };
-  const document = { body, getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.agent, el.leak, el.ip, el.send] };
+  const listeners = new Set();
+  const document = { body, getElementById: (id) => el[id], createElement: make, querySelectorAll: () => [el.go, el.agent, el.leak, el.ip, el.send],
+    addEventListener: (type, f) => { if (type === 'securitypolicyviolation') listeners.add(f); }, removeEventListener: (type, f) => listeners.delete(f) };
   new Function('document', 'navigator', 'indexedDB', 'fetch', 'setTimeout', 'setInterval', script)(
-    document, { onLine: online }, {}, async () => { seen.fetches++; await new Promise((r) => setTimeout(r, 30)); return answer({ ip: '192.0.2.1' }); }, quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : (f, ms) => setTimeout(f, ms === 30_000 ? 5 : ms), // 30 s: the note that points to the recording
+    document, { onLine: online }, {}, async (url, init) => {
+      seen.fetches++;
+      await new Promise((r) => setTimeout(r, 30));
+      if (press !== 'leak') return answer({ ip: '192.0.2.1' });
+      // the bypass try: the browser refuses it, and reports its policy only when the policy was the reason
+      if (csp) for (const f of listeners) f({ blockedURI: url });
+      throw new TypeError('Failed to fetch');
+    }, quick ? (f, ms) => setTimeout(f, ms >= 60_000 ? 20 : ms) : (f, ms) => setTimeout(f, ms === 30_000 ? 5 : ms), // 30 s: the note that points to the recording
     (f, ms) => setInterval(f, ms === 20_000 && !alone ? 5 : ms));
   Object.entries(fields).forEach(([id, value]) => { el[id].value = value; });
   el[press].onclick();
@@ -309,6 +318,17 @@ test('a second press while one action runs starts nothing, and the inputs are lo
   assert.deepEqual(Object.values(v.disabledAtStart), [true, true, true, true, true, true, true, true]);
   const leak = await visit({ tunnels: [mines], press: 'leak', twice: true });
   assert.equal(leak.fetches, 1, 'the bypass try is not doubled either');
+});
+
+test('the bypass button says "Blocked" only when the browser reports that its policy stopped the request', async () => {
+  const blocked = await visit({ tunnels: [], press: 'leak' });
+  assert.equal(blocked.state, 'ok', blocked.log);
+  assert.match(blocked.text, /^Blocked: .*Content-Security-Policy/);
+  // the same failed request with no report, as when the network is down and no policy is in force
+  const unknown = await visit({ tunnels: [], press: 'leak', csp: false });
+  assert.equal(unknown.state, 'fail', unknown.log);
+  assert.match(unknown.text, /^Inconclusive: /);
+  assert.equal(unknown.opened, 0);
 });
 
 test('the page and the tunnel frame allow no RPC host, and no more than the single page did', async () => {
