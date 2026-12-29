@@ -37,6 +37,8 @@ if (cmd === 'broadcast' && !/^0x([0-9a-fA-F]{2}){60,}$/.test(arg)) {
 }
 // a worker's way of saying "it is in a block and it failed", which the parent reports as exit code 1
 const REVERTED = 3;
+// and of saying "the node turned it down": also exit code 1, without "it may still have been sent"
+const REFUSED = 4;
 
 const say = (s) => console.error(`[mixlatch] ${cmd === 'watch' ? `${new Date().toISOString()} ` : ''}${s}`);
 
@@ -50,7 +52,7 @@ if (cmd !== 'serve' && !worker) {
     maxRuns: cmd === 'watch' ? Infinity : Number(process.env.MIXLATCH_TUNNELS) || 3,
     onRestart: (ms) => say(`rebuilding the tunnel in ${ms / 1000} s; nothing is sent meanwhile`),
   });
-  if (cmd === 'broadcast' && code === REVERTED) process.exit(1);
+  if (cmd === 'broadcast' && (code === REVERTED || code === REFUSED)) process.exit(1);
   if (code && cmd === 'broadcast') say('not confirmed; it may still have been sent. It is safe to run the same command again.');
   process.exit(code);
 }
@@ -85,7 +87,15 @@ try {
     await once(server, 'close');
   } else if (cmd === 'broadcast') {
     const started = Date.now();
-    const hash = await broadcast(rpc, arg);
+    let hash;
+    try { hash = await broadcast(rpc, arg); }
+    catch (e) {
+      // As on the web page: an error reply from the node is a refusal. "nonce too low" is not
+      // enough to tell, because an earlier copy may have used the nonce.
+      if (e.name === 'MixRouteError' || !Number.isInteger(e.code) || /nonce too low/i.test(e.message)) throw e;
+      say(`the node refused it: ${e.message}`);
+      process.exit(REFUSED);
+    }
     const sendMs = Date.now() - started;
     say(`accepted ${hash} after ${sendMs} ms, waiting for a block`);
     const receipt = await waitForReceipt(rpc, hash);

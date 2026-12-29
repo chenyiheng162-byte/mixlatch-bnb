@@ -12,7 +12,7 @@ const bin = fileURLToPath(new URL('../bin/mixlatch.mjs', import.meta.url));
 const viem = import.meta.resolve('viem');
 
 // `status` is the receipt status the stand-in node reports for any transaction
-function runWithNode(command, arg, status = '0x1') {
+function runWithNode(command, arg, status = '0x1', refusal = '') {
   const dir = mkdtempSync(join(tmpdir(), 'mixlatch-cli-'));
   const mixnet = `import { encodeAbiParameters, parseAbiParameters, keccak256 } from ${JSON.stringify(viem)};
 export async function openMixnet() {
@@ -24,6 +24,9 @@ export async function openMixnet() {
       const result = encodeAbiParameters(parseAbiParameters('(bool,bytes)[]'), [[[true, word(97n)], [true, word(16n)], [true, word(0n)]]]);
       return { ok: true, json: async () => ({ result }) };
     }
+    const refusal = ${JSON.stringify(refusal)};
+    if (refusal && method === 'eth_sendRawTransaction') return { ok: true, json: async () => ({ error: { code: -32000, message: refusal } }) };
+    if (refusal) return { ok: true, json: async () => ({ result: null }) };
     const result = method === 'eth_sendRawTransaction' ? keccak256(params[0]) : { blockNumber: '0x1', status: ${JSON.stringify(status)}, gasUsed: '0x5208' };
     return { ok: true, json: async () => ({ result }) };
   } };
@@ -38,7 +41,7 @@ export async function openMixnet() {
   rmSync(dir, { recursive: true });
   return run;
 }
-const broadcast = (rawTx, status) => runWithNode('broadcast', rawTx, status);
+const broadcast = (rawTx, status, refusal) => runWithNode('broadcast', rawTx, status, refusal);
 const RAW = `0x${'ab'.repeat(110)}`;
 
 test('a short address gets a format hint, not a checksum warning', () => {
@@ -70,6 +73,17 @@ test('a reverted transaction is reported as reverted, not as possibly unsent', (
   assert.match(stderr, /stand-in tunnel opened/);
   assert.match(stderr, /transaction reverted/);
   assert.doesNotMatch(stderr, /may still have been sent|safe to run/);
+});
+
+test('a transaction the node refuses is reported as refused, unless its nonce is already used', () => {
+  const refused = broadcast(RAW, undefined, 'insufficient funds for gas * price + value');
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /the node refused it: insufficient funds/);
+  assert.doesNotMatch(refused.stderr, /may still have been sent|safe to run/);
+  const used = broadcast(RAW, undefined, 'nonce too low');
+  assert.equal(used.status, 1);
+  assert.match(used.stderr, /may still have been sent/);
+  assert.doesNotMatch(used.stderr, /refused it/);
 });
 
 test('a confirmed transaction exits cleanly', () => {
