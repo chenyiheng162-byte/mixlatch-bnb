@@ -124,3 +124,13 @@ test('waitForReceipt keeps polling through pending and failed round trips', asyn
   assert.deepEqual(await waitForReceipt(rpc, '0xaa', { pollMs: 1 }), { hash: '0xaa', block: 16, success: true, gasUsed: 21000 });
   await assert.rejects(waitForReceipt({ request: async () => null }, '0xaa', { pollMs: 1, timeoutMs: 20 }), /no receipt/);
 });
+
+test('waitForReceipt keeps polling when the nodes rate-limit, but not on another node error', async () => {
+  const limit = Object.assign(new Error('limit exceeded'), { code: -32005 });
+  const replies = [limit, { blockNumber: '0x10', status: '0x1', gasUsed: '0x5208' }];
+  const rpc = { request: async () => { const r = replies.shift(); if (r instanceof Error) throw r; return r; } };
+  // also for the web page, which gives a silent tunnel up: a rate-limit reply is not silence
+  assert.equal((await waitForReceipt(rpc, '0xaa', { pollMs: 1, retrySilent: false })).block, 16);
+  const other = Object.assign(new Error('invalid argument'), { code: -32602 });
+  await assert.rejects(waitForReceipt({ request: async () => { throw other; } }, '0xaa', { pollMs: 1 }), /invalid argument/);
+});

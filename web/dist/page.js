@@ -7838,7 +7838,7 @@ async function waitForReceipt(rpc, hash2, { timeoutMs = 18e4, pollMs = 3e3, retr
       const r = await rpc.request({ method: "eth_getTransactionReceipt", params: [hash2] });
       if (r) return { hash: hash2, block: Number(r.blockNumber), success: r.status === "0x1", gasUsed: Number(r.gasUsed), ...pick(r) };
     } catch (e) {
-      if (e.name !== "MixRouteError" || !retrySilent) throw e;
+      if (e.code !== -32005 && (e.name !== "MixRouteError" || !retrySilent)) throw e;
     }
     await new Promise((res) => setTimeout(res, pollMs));
   }
