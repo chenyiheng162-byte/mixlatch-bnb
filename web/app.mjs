@@ -178,8 +178,9 @@ $('send').onclick = () => {
     } catch (e) {
       log(`relay failed: ${e?.message ?? e}`);
       const lost = e instanceof MixRouteError;
-      // "nonce too low" can mean that another tunnel's copy got there first
-      if (accepted || (lost ? sent > 0 : sent > 1 && /nonce too low/i.test(e.message))) {
+      // "nonce too low" can mean that another tunnel's copy got there first. A rate limit (-32005)
+      // says nothing about a copy whose reply was lost earlier.
+      if (accepted || (lost ? sent > 0 : e.code === -32005 || (sent > 1 && /nonce too low/i.test(e.message)))) {
         show('relay', 'fail', `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent; relaying the same bytes again cannot pay twice. `);
         link();
       } else if (lost) show('relay', 'fail', `Failed after ${elapsed()}: ${reason(e)}. Nothing was sent. Press the button again for new tunnels.`);

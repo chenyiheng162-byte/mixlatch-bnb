@@ -8311,7 +8311,7 @@ $("send").onclick = () => {
     } catch (e) {
       log(`relay failed: ${e?.message ?? e}`);
       const lost = e instanceof MixRouteError;
-      if (accepted || (lost ? sent > 0 : sent > 1 && /nonce too low/i.test(e.message))) {
+      if (accepted || (lost ? sent > 0 : e.code === -32005 || sent > 1 && /nonce too low/i.test(e.message))) {
         show("relay", "fail", `Not confirmed after ${elapsed()}: ${reason(e)}. It may still have been sent; relaying the same bytes again cannot pay twice. `);
         link();
       } else if (lost) show("relay", "fail", `Failed after ${elapsed()}: ${reason(e)}. Nothing was sent. Press the button again for new tunnels.`);

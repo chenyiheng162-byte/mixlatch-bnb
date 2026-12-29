@@ -182,6 +182,10 @@ test('relay: an answer from the node is final and is reported as a refusal', asy
   const v = await visit({ tunnels: [refuses('insufficient funds for gas * price + value'), 'hangs', 'hangs'], fields: { raw }, press: 'send' });
   assert.equal(v.opened, 1);
   assert.match(v.text, /^The node refused it: insufficient funds/);
+  // a rate limit is not a refusal: an earlier copy may have got through
+  const limited = await visit({ tunnels: [() => ({ error: { code: -32005, message: 'limit exceeded' } }), 'hangs', 'hangs'], fields: { raw }, press: 'send' });
+  assert.match(limited.text, /may still have been sent/);
+  assert.doesNotMatch(limited.text, /refused it/);
 });
 
 test('relay: mainnet, unprotected legacy transactions and keys never open a tunnel', async () => {
