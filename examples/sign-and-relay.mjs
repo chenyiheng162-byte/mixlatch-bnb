@@ -51,7 +51,8 @@ async function main() {
   const { values } = parseArgs({ options: { to: { type: 'string' }, value: { type: 'string', default: '0' }, 'dry-run': { type: 'boolean', default: false } } });
   if (!/^\d+(\.\d{1,18})?$/.test(values.value)) throw new Error('--value takes an amount in tBNB, such as 0.0001');
   // money goes there, so a checksum that does not match is a typo, not a style of writing
-  const to = values.to && readAddress(values.to);
+  // an empty value (an unset variable) must not pass: it signs a transaction with no recipient
+  const to = values.to === undefined ? undefined : readAddress(values.to);
   const keyFile = process.env.MIXLATCH_KEY_FILE ?? join(homedir(), '.config', 'mixlatch-testnet', 'key');
   let account;
   // not passing the original error on: it could quote the file's contents

@@ -99,7 +99,7 @@ test('command line: a bad amount or key stops before the tunnel, without quoting
     const file = join(dir, 'key');
     writeFileSync(file, 'not-a-key-but-secret');
     const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../examples/sign-and-relay.mjs', import.meta.url)), ...args], { env: { ...process.env, MIXLATCH_KEY_FILE: file }, encoding: 'utf8', timeout: 20_000 });
-    for (const [args, message] of [[['--value', '1e3'], /takes an amount/], [[], /no usable testnet key/]]) {
+    for (const [args, message] of [[['--value', '1e3'], /takes an amount/], [['--to', '', '--value', '0.0001'], /an address starts with 0x/], [[], /no usable testnet key/]]) {
       const r = run(...args);
       assert.equal(r.status, 1);
       assert.match(r.stderr, message);
