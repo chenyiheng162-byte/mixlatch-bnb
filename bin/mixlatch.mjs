@@ -91,8 +91,8 @@ try {
     try { hash = await broadcast(rpc, arg); }
     catch (e) {
       // As on the web page: an error reply from the node is a refusal. "nonce too low" is not
-      // enough to tell, because an earlier copy may have used the nonce.
-      if (e.name === 'MixRouteError' || !Number.isInteger(e.code) || /nonce too low/i.test(e.message)) throw e;
+      // enough to tell, because an earlier copy may have used the nonce. Nor is -32005 (rate limit).
+      if (e.name === 'MixRouteError' || !Number.isInteger(e.code) || e.code === -32005 || /nonce too low/i.test(e.message)) throw e;
       say(`the node refused it: ${e.message}`);
       process.exit(REFUSED);
     }

@@ -12,7 +12,7 @@ const bin = fileURLToPath(new URL('../bin/mixlatch.mjs', import.meta.url));
 const viem = import.meta.resolve('viem');
 
 // `status` is the receipt status the stand-in node reports for any transaction
-function runWithNode(command, arg, status = '0x1', refusal = '') {
+function runWithNode(command, arg, status = '0x1', refusal = '', code = -32000) {
   const dir = mkdtempSync(join(tmpdir(), 'mixlatch-cli-'));
   const mixnet = `import { encodeAbiParameters, parseAbiParameters, keccak256 } from ${JSON.stringify(viem)};
 export async function openMixnet() {
@@ -25,7 +25,7 @@ export async function openMixnet() {
       return { ok: true, json: async () => ({ result }) };
     }
     const refusal = ${JSON.stringify(refusal)};
-    if (refusal && method === 'eth_sendRawTransaction') return { ok: true, json: async () => ({ error: { code: -32000, message: refusal } }) };
+    if (refusal && method === 'eth_sendRawTransaction') return { ok: true, json: async () => ({ error: { code: ${JSON.stringify(code)}, message: refusal } }) };
     if (refusal) return { ok: true, json: async () => ({ result: null }) };
     const result = method === 'eth_sendRawTransaction' ? keccak256(params[0]) : { blockNumber: '0x1', status: ${JSON.stringify(status)}, gasUsed: '0x5208' };
     return { ok: true, json: async () => ({ result }) };
@@ -41,7 +41,7 @@ export async function openMixnet() {
   rmSync(dir, { recursive: true });
   return run;
 }
-const broadcast = (rawTx, status, refusal) => runWithNode('broadcast', rawTx, status, refusal);
+const broadcast = (rawTx, status, refusal, code) => runWithNode('broadcast', rawTx, status, refusal, code);
 const RAW = `0x${'ab'.repeat(110)}`;
 
 test('a short address gets a format hint, not a checksum warning', () => {
@@ -84,6 +84,11 @@ test('a transaction the node refuses is reported as refused, unless its nonce is
   assert.equal(used.status, 1);
   assert.match(used.stderr, /may still have been sent/);
   assert.doesNotMatch(used.stderr, /refused it/);
+  // a rate limit says nothing about a copy whose reply was lost earlier
+  const limited = broadcast(RAW, undefined, 'limit exceeded', -32005);
+  assert.equal(limited.status, 1);
+  assert.match(limited.stderr, /may still have been sent/);
+  assert.doesNotMatch(limited.stderr, /refused it/);
 });
 
 test('a confirmed transaction exits cleanly', () => {
