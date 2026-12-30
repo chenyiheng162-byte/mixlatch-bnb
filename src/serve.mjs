@@ -26,6 +26,7 @@ export function createRpcServer(rpc) {
     if (!hostOk || req.headers.origin !== undefined) return send(403, { error: 'local, non-browser clients only' });
     if (req.method !== 'POST' || !/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return send(415, { error: 'POST application/json' });
     let body = '';
+    req.setEncoding('utf8'); // a character may arrive split over two chunks
     try {
       for await (const chunk of req) {
         body += chunk;

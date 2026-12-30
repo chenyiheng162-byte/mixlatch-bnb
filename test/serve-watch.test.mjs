@@ -137,3 +137,20 @@ test('a command cut short by a signal does not report success; watch does', asyn
   assert.deepEqual(await supervised(wait, '', (p) => p.kill('SIGTERM')), { exit: 130, runs: 1 });
   assert.deepEqual(await supervised(wait, 'stopCode: 0', (p) => p.kill('SIGTERM')), { exit: 0, runs: 1 });
 });
+
+test('a multi-byte character split over two chunks reaches the node intact', async () => {
+  const { server, port } = await listen({ request: async ({ params }) => params[0] });
+  try {
+    const bytes = Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'echo', params: ['中文'] }));
+    const cut = bytes.indexOf(Buffer.from('中')) + 1;
+    const text = await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, method: 'POST', headers: { 'content-type': 'application/json' } }, (res) => {
+        let out = '';
+        res.setEncoding('utf8').on('data', (d) => { out += d; }).on('end', () => resolve(out));
+      }).on('error', reject);
+      req.write(bytes.subarray(0, cut));
+      setTimeout(() => req.end(bytes.subarray(cut)), 50);
+    });
+    assert.equal(JSON.parse(text).result, '中文');
+  } finally { server.close(); }
+});
