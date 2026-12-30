@@ -2,8 +2,9 @@
 // process, through a module hook, so nothing here touches the network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,7 +13,7 @@ const bin = fileURLToPath(new URL('../bin/mixlatch.mjs', import.meta.url));
 const viem = import.meta.resolve('viem');
 
 // `status` is the receipt status the stand-in node reports for any transaction
-function runWithNode(command, arg, status = '0x1', refusal = '', code = -32000) {
+function standIn(status = '0x1', refusal = '', code = -32000) {
   const dir = mkdtempSync(join(tmpdir(), 'mixlatch-cli-'));
   const mixnet = `import { encodeAbiParameters, parseAbiParameters, keccak256 } from ${JSON.stringify(viem)};
 export async function openMixnet() {
@@ -37,7 +38,12 @@ export async function openMixnet() {
   writeFileSync(join(dir, 'register.mjs'), `import { register } from 'node:module'; register('./hooks.mjs', import.meta.url);`);
   const env = { ...process.env };
   delete env.MIXLATCH_WORKER;
-  const run = spawnSync(process.execPath, ['--import', pathToFileURL(join(dir, 'register.mjs')).href, bin, command, 'bsc-testnet', arg], { encoding: 'utf8', env, timeout: 60_000 });
+  const args = (...rest) => ['--import', pathToFileURL(join(dir, 'register.mjs')).href, bin, ...rest];
+  return { dir, env, args };
+}
+function runWithNode(command, arg, ...node) {
+  const { dir, env, args } = standIn(...node);
+  const run = spawnSync(process.execPath, args(command, 'bsc-testnet', arg), { encoding: 'utf8', env, timeout: 60_000 });
   rmSync(dir, { recursive: true });
   return run;
 }
@@ -136,4 +142,24 @@ test('testnet-tx.mjs says in one line what is wrong, without a stack trace', () 
   refused(run('0', { GAS_GWEI: '0,1' }), /GAS_GWEI/);
   assert.match(run('0').stdout, /^0x[0-9a-f]+\n$/);
   rmSync(home, { recursive: true });
+});
+
+test('serve removes its Unix socket when it is stopped, so it can be started on the same path again', { skip: process.platform === 'win32', timeout: 60_000 }, async (t) => {
+  const { dir, env, args } = standIn();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'rpc.sock');
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    const child = spawn(process.execPath, args('serve', 'bsc-testnet', path), { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    t.after(() => child.kill('SIGKILL'));
+    let log = '';
+    await new Promise((ready, failed) => {
+      child.stderr.on('data', (d) => { log += d; if (log.includes('JSON-RPC for')) ready(); });
+      child.on('exit', () => failed(new Error(`serve did not start: ${log}`)));
+    });
+    child.kill(signal);
+    const [code] = await once(child, 'close');
+    assert.equal(code, 0, `${signal}: ${log}`);
+    assert.match(log, /blocked clearnet attempts: 0/);
+    assert.equal(existsSync(path), false, `${signal} left the socket behind`);
+  }
 });
