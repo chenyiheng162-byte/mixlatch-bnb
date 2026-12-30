@@ -82,10 +82,10 @@ const rpc = createMixRpc({
 
 try {
   if (cmd === 'serve') {
-    say(`JSON-RPC for ${chain} on ${socketPath ?? `http://127.0.0.1:${port}`} (Ctrl-C to stop)`);
     // close() removes a Unix socket; left behind, it would make the next start on that path fail
     const stop = () => { server.close(); say(`blocked clearnet attempts: ${guard.blocked.length}`); process.exit(0); };
     process.on('SIGINT', stop).on('SIGTERM', stop);
+    say(`JSON-RPC for ${chain} on ${socketPath ?? `http://127.0.0.1:${port}`} (Ctrl-C to stop)`);
     await once(server, 'close');
   } else if (cmd === 'broadcast') {
     const started = Date.now();
