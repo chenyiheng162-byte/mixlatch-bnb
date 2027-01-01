@@ -4,6 +4,8 @@ A fail-closed way for BNB Chain agents and dApps to talk to RPC nodes over the [
 
 [Web demo](https://chenyiheng162-byte.github.io/mixlatch-bnb/) · [Demo video (80 s)](https://chenyiheng162-byte.github.io/mixlatch-bnb/pitch.mp4) · [Routing report](docs/ROUTING_REPORT.md) · [For judges](docs/JUDGES.md)
 
+The video was recorded on an earlier version of the page: it says the page reloads itself for a new tunnel, up to three in all. The page now opens spare tunnels beside a slow one instead ([how it retries](#run)).
+
 An RPC provider normally sees your IP address next to the wallets you ask about. Mixlatch sends JSON-RPC through the mixnet (`@nymproject/mix-fetch`) and has no clearnet fallback: if the mixnet fails, the request fails. In Node, a guard also refuses accidental requests around the mixnet. It stopped 14 of the 17 ways we tried, and the routing report [lists the three it misses](docs/ROUTING_REPORT.md#accidental-bypass).
 
 ## The Nym track checklist
